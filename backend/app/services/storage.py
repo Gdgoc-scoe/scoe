@@ -1,0 +1,59 @@
+"""File uploads: images only, size-limited, renamed, type checked by content (not by filename)."""
+
+import secrets
+from pathlib import Path
+
+import httpx
+
+from app.core.config import get_settings
+from app.core.errors import AppError, bad_request
+
+# Magic-byte signatures for the formats we accept.
+_SIGNATURES: list[tuple[bytes, int, str, str]] = [
+    (b"\x89PNG\r\n\x1a\n", 0, "png", "image/png"),
+    (b"\xff\xd8\xff", 0, "jpg", "image/jpeg"),
+    (b"GIF87a", 0, "gif", "image/gif"),
+    (b"GIF89a", 0, "gif", "image/gif"),
+]
+
+
+def sniff_image(data: bytes) -> tuple[str, str]:
+    for sig, offset, ext, mime in _SIGNATURES:
+        if data[offset : offset + len(sig)] == sig:
+            return ext, mime
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "webp", "image/webp"
+    raise bad_request("unsupported_file", "Upload a PNG, JPEG, WebP or GIF image")
+
+
+def save_image(data: bytes, folder: str) -> str:
+    """Store the image and return its public URL."""
+    s = get_settings()
+    if len(data) == 0:
+        raise bad_request("empty_file", "The file is empty")
+    if len(data) > s.max_upload_mb * 1024 * 1024:
+        raise bad_request("file_too_large", f"Images must be under {s.max_upload_mb} MB")
+    ext, mime = sniff_image(data)
+    name = f"{folder}/{secrets.token_hex(12)}.{ext}"
+
+    if s.storage_backend == "supabase":
+        if not (s.supabase_url and s.supabase_service_key):
+            raise AppError(500, "storage_unconfigured", "Image storage isn't configured")
+        url = f"{s.supabase_url.rstrip('/')}/storage/v1/object/{s.supabase_bucket}/{name}"
+        try:
+            r = httpx.post(
+                url,
+                content=data,
+                headers={"Authorization": f"Bearer {s.supabase_service_key}", "Content-Type": mime, "x-upsert": "false"},
+                timeout=30,
+            )
+            r.raise_for_status()
+        except httpx.HTTPError as exc:
+            raise AppError(502, "upload_failed", "Could not store the image") from exc
+        return f"{s.supabase_url.rstrip('/')}/storage/v1/object/public/{s.supabase_bucket}/{name}"
+
+    root = Path(s.media_root)
+    path = root / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    return f"{s.media_url.rstrip('/')}/{name}"

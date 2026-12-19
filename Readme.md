@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="public/logo.png" alt="GDG SCOE Logo" width="120" />
+<img src="frontend/public/gdg-logo.svg" alt="GDG SCOE Logo" width="120" />
 
 # GDG SCOE
 
@@ -19,7 +19,7 @@ A community-driven platform bringing students and developers together through ev
 
 <br />
 
-[Website](#) · [Documentation](#) · [Report an Issue](../../issues) · [Contributing](CONTRIBUTING.md)
+[Documentation](docs/architecture.md) · [Report an Issue](../../issues) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
@@ -89,9 +89,9 @@ A centralized ranking system featuring:
 ### 👤 User Accounts
 Optional authentication with persistent participant profiles.
 
-Planned authentication methods:
-- Google Sign-In.
-- GitHub Sign-In.
+Authentication methods:
+- Google Sign-In (needs OAuth credentials).
+- GitHub Sign-In (needs OAuth credentials).
 - Email and password.
 
 Registered participants can track their activities, scores, achievements and participation history.
@@ -136,7 +136,7 @@ The default preference follows the visitor's operating system.
 
 ## Technology Stack
 
-The proposed architecture uses the following technologies.
+The platform is built with the following technologies.
 
 ### Frontend
 
@@ -149,7 +149,7 @@ The proposed architecture uses the following technologies.
 - TypeScript — Type-safe development.
 - Vite — Development and build tooling.
 - Tailwind CSS — Utility-first styling.
-- Framer Motion — UI animations.
+- CSS animations + Lenis — motion and smooth scrolling (Framer Motion wasn't needed).
 - React Router — Client-side routing.
 - TanStack Query — Server-state management.
 - Lucide React — Icon library.
@@ -180,184 +180,141 @@ The proposed architecture uses the following technologies.
 - Vitest.
 - React Testing Library.
 - Playwright.
-- GitHub Actions.
+- GitHub Actions (see `.github/workflows/ci.yml`).
 
 ---
 
 ## Project Structure
 
-The project follows a modular architecture to support independent development and maintainability.
-
 ```text
-gdg-scoe/
-│
-├── frontend/
-│   ├── public/
-│   └── src/
-│       ├── assets/
-│       ├── components/
-│       ├── layouts/
-│       ├── pages/
-│       │   ├── Home/
-│       │   ├── Events/
-│       │   ├── Arena/
-│       │   ├── Leaderboard/
-│       │   ├── About/
-│       │   ├── Profile/
-│       │   └── Admin/
-│       ├── hooks/
-│       ├── services/
-│       ├── contexts/
-│       ├── types/
-│       ├── utils/
-│       └── styles/
-│
-├── backend/
+scoe/
+├── frontend/                 React + TypeScript + Vite + Tailwind CSS
+│   ├── src/
+│   │   ├── components/       layout (nav, header, footer), home sections, arena, events, ui
+│   │   ├── pages/            Home, Events, EventDetail, Arena/*, Leaderboard, About,
+│   │   │                     Resources, Login, Profile, User, Admin/*, Legal
+│   │   ├── lib/              api client, auth + theme providers, queries, shared types
+│   │   ├── data/             static chapter copy (vision, mission, team)
+│   │   ├── styles/           design tokens + animations (index.css)
+│   │   └── test/             Vitest + React Testing Library
+│   └── e2e/                  Playwright participant/admin journeys
+├── backend/                  FastAPI + SQLAlchemy + PostgreSQL
 │   ├── app/
-│   │   ├── api/
-│   │   ├── core/
-│   │   ├── models/
-│   │   ├── schemas/
-│   │   ├── services/
-│   │   ├── repositories/
+│   │   ├── api/              routers: auth, users, public (events/arena/leaderboard), admin
+│   │   ├── core/             config, database, security, auth deps, errors, rate limit
+│   │   ├── models/           SQLAlchemy models
+│   │   ├── schemas/          Pydantic request/response models (the API contract)
+│   │   ├── services/         business logic: events, arena/quiz engine, scoring, oauth, storage
+│   │   ├── scripts/          seed, seed_demo (dev only), create_admin
 │   │   └── main.py
-│   ├── migrations/
-│   └── tests/
-│
-├── docs/
-│   ├── architecture.md
-│   ├── api.md
-│   └── database.md
-│
-├── .github/
-│   ├── ISSUE_TEMPLATE/
-│   └── PULL_REQUEST_TEMPLATE.md
-│
-├── .gitignore
-├── LICENSE
+│   ├── migrations/           Alembic
+│   └── tests/                Pytest
+├── docs/                     architecture, API, database, deployment, reference analysis
+├── .github/                  CI, issue and PR templates
+├── docker-compose.yml        Postgres + API for local development
 ├── CONTRIBUTING.md
-└── README.md
+├── CODE_OF_CONDUCT.md
+└── LICENSE
 ```
-
-*The directory structure may evolve as development progresses.*
 
 ---
 
 ## Getting Started
 
+### Quick start on Windows (no database server needed)
+
+Requires Python 3.10+ and Node.js 20+ on your PATH.
+
+1. Double-click **`setup.bat`** once. It installs the backend and frontend packages, creates `backend/.env` with a fresh `SECRET_KEY`, builds a local SQLite database (`backend/gdg_scoe.db`), adds the starter content and lets you create an admin account.
+2. Double-click **`start.bat`** whenever you want to work. It opens the API (port 8000) and the website (port 5173) in two windows and opens http://localhost:5173. Close those windows to stop.
+
+SQLite is for local development only; use PostgreSQL for staging and production (steps below). To use Postgres locally, set `DATABASE_URL` in `backend/.env` before running `setup.bat`.
+
+### Manual setup
+
 ### Prerequisites
 
-Ensure the following are installed:
-
-- Node.js (LTS)
-- npm
+- Node.js 20+ and npm
 - Python 3.10+
-- PostgreSQL
+- PostgreSQL 14+ (or Docker, see below)
 - Git
 
-### 1. Clone the Repository
+### 1. Database
 
-```bash
-git clone <repository-url>
-cd gdg-scoe
+Create a database and user, for example in `psql`:
+
+```sql
+CREATE USER gdg WITH PASSWORD 'gdg';
+CREATE DATABASE gdg_scoe OWNER gdg;
 ```
 
-### 2. Frontend Setup
+Or start Postgres with Docker: `docker compose up -d db`.
+
+### 2. Backend
+
+```bash
+cd backend
+python -m venv venv
+venv\Scripts\activate            # Windows
+# source venv/bin/activate        # macOS / Linux
+pip install -r requirements-dev.txt
+copy .env.example .env            # Windows  (cp on macOS/Linux) — then edit it
+alembic upgrade head              # create tables
+python -m app.scripts.seed        # official chapter content (stats, links, resources, proposed calendar)
+python -m app.scripts.create_admin --email you@example.com --name "Your Name"
+uvicorn app.main:app --reload
+```
+
+API docs: http://localhost:8000/docs
+
+Optional, **local development only** — a labelled demo event with a quiz and a challenge to click through:
+
+```bash
+python -m app.scripts.seed_demo          # add
+python -m app.scripts.seed_demo --remove # remove
+```
+
+### 3. Frontend
+
+In a second terminal:
 
 ```bash
 cd frontend
 npm install
-```
-
-Create a `.env` file using `.env.example`.
-
-```env
-VITE_API_URL=http://localhost:8000
-```
-
-Start the development server:
-
-```bash
 npm run dev
 ```
 
-### 3. Backend Setup
+Open http://localhost:5173. The dev server proxies `/api` and `/media` to the backend on port 8000, so sign-in cookies work without extra setup.
 
-Open another terminal:
-
-```bash
-cd backend
-```
-
-Create a virtual environment:
+### 4. Tests
 
 ```bash
-python -m venv venv
+cd backend && pytest                       # uses a temporary SQLite DB by default
+# against Postgres:  set TEST_DATABASE_URL=postgresql+psycopg://gdg:gdg@localhost:5432/gdg_scoe_test
+
+cd frontend && npm test                    # Vitest component tests
+cd frontend && npx playwright install chromium && npm run test:e2e
+# e2e needs both servers running and an admin account:
+#   E2E_ADMIN_EMAIL=you@example.com E2E_ADMIN_PASSWORD=... npm run test:e2e
 ```
-
-Activate it on Windows:
-
-```bash
-venv\Scripts\activate
-```
-
-On macOS/Linux:
-
-```bash
-source venv/bin/activate
-```
-
-Install dependencies:
-
-```bash
-pip install -r requirements.txt
-```
-
-Configure the backend `.env` file:
-
-```env
-DATABASE_URL=postgresql+psycopg://user:password@localhost:5432/gdg_scoe
-
-SECRET_KEY=your-secret-key
-FRONTEND_URL=http://localhost:5173
-```
-
-Run database migrations:
-
-```bash
-alembic upgrade head
-```
-
-Start the backend:
-
-```bash
-uvicorn app.main:app --reload
-```
-
-The API documentation will be available at:
-
-```text
-http://localhost:8000/docs
-```
-
-*Authentication provider credentials and storage configuration should be added through environment variables as required.*
 
 ---
 
 ## Environment Variables
 
-Never commit actual credentials or secrets.
+Never commit real credentials. Copy the examples and fill them in:
 
-Maintain separate `.env.example` files for frontend and backend.
+- `backend/.env.example` — database URL, `SECRET_KEY`, URLs, cookie settings, Google/GitHub OAuth, storage (local or Supabase).
+- `frontend/.env.example` — `VITE_API_URL` (only when the API is on another domain).
 
-Typical configuration includes:
+Google and GitHub sign-in stay hidden until their client ID and secret are set. Register these redirect URIs with each provider:
 
-- Database connection.
-- Authentication credentials.
-- OAuth client IDs and secrets.
-- Session or JWT signing keys.
-- Storage configuration.
-- Frontend and backend URLs.
+```text
+{API_URL}/api/auth/oauth/google/callback
+{API_URL}/api/auth/oauth/github/callback
+```
+
+See [docs/deployment.md](docs/deployment.md) for production settings.
 
 ---
 
@@ -408,7 +365,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines.
 
 ## License
 
-This project is intended to be distributed under the **MIT License**.
+This project is distributed under the **MIT License**.
 
 The MIT License permits reuse, modification, distribution and commercial use, subject to its terms.
 

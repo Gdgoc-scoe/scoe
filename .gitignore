@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Builds & caches
+dist/
+*.tsbuildinfo
+.pytest_cache/
+frontend/test-results/
+frontend/playwright-report/
+
+# Local config & data — never commit secrets
+.env
+.env.*
+!.env.example
+backend/media/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+# Local SQLite database (setup.bat)
+backend/*.db

@@ -1,0 +1,33 @@
+# Local development: Postgres + API.  Run the frontend with `npm run dev` in frontend/.
+#   docker compose up -d          # start
+#   docker compose exec api python -m app.scripts.seed
+#   docker compose exec api python -m app.scripts.create_admin --email you@example.com
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: gdg
+      POSTGRES_PASSWORD: gdg
+      POSTGRES_DB: gdg_scoe
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gdg"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://gdg:gdg@db:5432/gdg_scoe
+      FRONTEND_URL: http://localhost:5173
+      API_URL: http://localhost:5173
+    ports: ["8000:8000"]
+    volumes: [media:/app/media]
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  media:

@@ -1,0 +1,69 @@
+import { lazy, Suspense } from 'react'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { ThemeProvider } from './lib/theme'
+import { AuthProvider } from './lib/auth'
+import { ApiError } from './lib/api'
+import { Layout } from './components/layout/Layout'
+import { HomePage } from './pages/HomePage'
+import { Spinner } from './components/ui/States'
+
+// Route-level code splitting: only the homepage ships in the first bundle.
+const EventsPage = lazy(() => import('./pages/EventsPage').then((m) => ({ default: m.EventsPage })))
+const EventDetailPage = lazy(() => import('./pages/EventDetailPage').then((m) => ({ default: m.EventDetailPage })))
+const ArenaPage = lazy(() => import('./pages/arena/ArenaPage').then((m) => ({ default: m.ArenaPage })))
+const ArenaEventPage = lazy(() => import('./pages/arena/ArenaEventPage').then((m) => ({ default: m.ArenaEventPage })))
+const ActivityPage = lazy(() => import('./pages/arena/ActivityPage').then((m) => ({ default: m.ActivityPage })))
+const LeaderboardPage = lazy(() => import('./pages/LeaderboardPage').then((m) => ({ default: m.LeaderboardPage })))
+const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })))
+const ResourcesPage = lazy(() => import('./pages/ResourcesPage').then((m) => ({ default: m.ResourcesPage })))
+const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })))
+const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })))
+const UserPage = lazy(() => import('./pages/UserPage').then((m) => ({ default: m.UserPage })))
+const AdminPage = lazy(() => import('./pages/admin/AdminPage').then((m) => ({ default: m.AdminPage })))
+const LegalPage = lazy(() => import('./pages/LegalPage').then((m) => ({ default: m.LegalPage })))
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })))
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: (count, err) => !(err instanceof ApiError && err.status >= 400 && err.status < 500) && count < 2,
+      refetchOnWindowFocus: false,
+    },
+  },
+})
+
+export function App() {
+  return (
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <BrowserRouter>
+            <Suspense fallback={<Spinner />}>
+              <Routes>
+                <Route element={<Layout />}>
+                  <Route index element={<HomePage />} />
+                  <Route path="events" element={<EventsPage />} />
+                  <Route path="events/:slug" element={<EventDetailPage />} />
+                  <Route path="arena" element={<ArenaPage />} />
+                  <Route path="arena/events/:slug" element={<ArenaEventPage />} />
+                  <Route path="arena/:slug" element={<ActivityPage />} />
+                  <Route path="leaderboard" element={<LeaderboardPage />} />
+                  <Route path="about" element={<AboutPage />} />
+                  <Route path="resources" element={<ResourcesPage />} />
+                  <Route path="login" element={<LoginPage />} />
+                  <Route path="profile" element={<ProfilePage />} />
+                  <Route path="u/:username" element={<UserPage />} />
+                  <Route path="admin/*" element={<AdminPage />} />
+                  <Route path="privacy" element={<LegalPage kind="privacy" />} />
+                  <Route path="terms" element={<LegalPage kind="terms" />} />
+                  <Route path="*" element={<NotFoundPage />} />
+                </Route>
+              </Routes>
+            </Suspense>
+          </BrowserRouter>
+        </AuthProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
+  )
+}
