@@ -137,8 +137,8 @@ export function EventDetailPage() {
       <Link to={`/events?tab=${ev.status}`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-2 hover:text-ink mb-4">
         <ArrowLeft className="w-4 h-4" /> All events
       </Link>
-      <div className="relative w-full aspect-[16/7] min-h-[200px] rounded-2xl sm:rounded-3xl overflow-hidden border border-line bg-neutral-900">
-        {banner ? <img src={banner} alt="" className="w-full h-full object-cover" /> : <SlideArt kind="build" />}
+      <div className="relative w-full aspect-[3/1] rounded-2xl sm:rounded-3xl overflow-hidden border border-line bg-neutral-900">
+        {banner ? <img src={banner} alt="" className="w-full h-full object-contain" /> : <SlideArt kind="build" />}
         <div className="absolute inset-0 bg-linear-to-t from-black/70 via-black/10 to-transparent" />
         <div className="absolute left-4 sm:left-8 bottom-4 sm:bottom-6 right-4 flex flex-wrap gap-2">
           <span className={cn('px-2.5 py-1 rounded-full text-[11px] font-bold', live ? 'bg-[#ea4335] text-white' : 'bg-white/90 text-neutral-900')}>
