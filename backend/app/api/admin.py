@@ -21,10 +21,11 @@ from app.schemas.content import (
     AchievementIn, AchievementOut, AnnouncementIn, AnnouncementOut, ResourceIn, ResourceOut, Settings,
     SocialLinkIn, SocialLinkOut, StatIn, StatOut,
 )
+from app.schemas.cleanup import DeleteImpact, Deleted
 from app.schemas.event import EventAdmin, EventIn, ImageIn, Registrant
 from app.schemas.leaderboard import ProfileStats
 from app.schemas.user import AdminUserRow, RoleUpdate
-from app.services import arena_service, content_service, event_service, scoring_service, storage
+from app.services import arena_service, cleanup_service, content_service, event_service, scoring_service, storage
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -64,16 +65,23 @@ def update_event(event_id: int, data: EventIn, db: DB, _: Organizer) -> EventAdm
     return event_service.to_admin(db, event_service.update(db, event_id, data))
 
 
-@router.delete("/events/{event_id}", response_model=Message)
-def delete_event(event_id: int, db: DB, _: Admin) -> Message:
+@router.get("/events/{event_id}/delete-impact", response_model=DeleteImpact)
+def event_delete_impact(event_id: int, db: DB, _: Admin) -> DeleteImpact:
     ev = db.get(Event, event_id)
     if not ev:
         raise not_found("Event")
-    if db.scalar(select(func.count()).select_from(Registration).where(Registration.event_id == event_id)):
-        raise conflict("has_registrations", "This event has registrations — archive it instead of deleting")
-    db.delete(ev)
-    db.commit()
-    return Message(message="Event deleted")
+    return cleanup_service.event_impact(db, ev)
+
+
+@router.delete("/events/{event_id}", response_model=Deleted)
+def delete_event(event_id: int, db: DB, _: Admin, force: bool = False) -> Deleted:
+    """Delete an event. With registrations, submissions or points it needs ``force=true``, and then
+    removes those too (including the event's Arena activities and the points earned from them)."""
+    ev = db.get(Event, event_id)
+    if not ev:
+        raise not_found("Event")
+    removed = cleanup_service.delete_event(db, ev, force)
+    return Deleted(message="Event deleted", removed=removed)
 
 
 @router.post("/events/{event_id}/images", response_model=EventAdmin)
@@ -155,14 +163,17 @@ def publish(activity_id: int, db: DB, user: Organizer) -> PublishResultsOut:
     return PublishResultsOut(awarded=awarded, already_awarded=already)
 
 
-@router.delete("/activities/{activity_id}", response_model=Message)
-def delete_activity(activity_id: int, db: DB, _: Admin) -> Message:
-    a = _activity(db, activity_id)
-    if db.scalar(select(func.count()).select_from(Submission).where(Submission.activity_id == a.id)):
-        raise conflict("has_submissions", "This activity has submissions — deactivate it instead")
-    db.delete(a)
-    db.commit()
-    return Message(message="Activity deleted")
+@router.get("/activities/{activity_id}/delete-impact", response_model=DeleteImpact)
+def activity_delete_impact(activity_id: int, db: DB, _: Admin) -> DeleteImpact:
+    return cleanup_service.activity_impact(db, _activity(db, activity_id))
+
+
+@router.delete("/activities/{activity_id}", response_model=Deleted)
+def delete_activity(activity_id: int, db: DB, _: Admin, force: bool = False) -> Deleted:
+    """Delete an Arena activity. With submissions or points it needs ``force=true``, and then
+    removes those too, so the leaderboard no longer counts them."""
+    removed = cleanup_service.delete_activity(db, _activity(db, activity_id), force)
+    return Deleted(message="Activity deleted", removed=removed)
 
 
 @router.get("/submissions", response_model=list[SubmissionAdmin])

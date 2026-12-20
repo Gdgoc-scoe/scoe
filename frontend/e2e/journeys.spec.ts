@@ -128,7 +128,7 @@ test.describe.serial('organiser + participant journeys', () => {
     // Scored entries leave the "Needs score" list
     await expect(page.locator('li', { hasText: `tester_${R}` })).toHaveCount(0)
     await page.goto('/admin/arena')
-    await page.getByRole('button', { name: `Prompt Wars ${R}` }).click()
+    await page.getByRole('button', { name: `Prompt Wars ${R}`, exact: true }).click()
     await page.getByRole('button', { name: 'Publish results' }).click()
     await expect(page.getByText(/1 awarded/)).toBeVisible()
     await page.goto(`/leaderboard?board=event&event=${EVENT_SLUG}`)

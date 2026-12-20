@@ -64,8 +64,8 @@ Members spend coins earned from points. Coins = lifetime points − coins held b
 | Area | Endpoints |
 | --- | --- |
 | Uploads | `POST /admin/uploads?folder=banners\|gallery\|resources` (multipart `file`) |
-| Events | `GET/POST /admin/events`, `GET/PUT /admin/events/{id}`, `DELETE` (admin, only without registrations), `POST /admin/events/{id}/images`, `DELETE /admin/events/{id}/images/{imageId}`, `GET /admin/events/{id}/registrations` |
-| Arena | `GET/POST /admin/activities`, `GET/PUT /admin/activities/{id}`, `PUT /admin/activities/{id}/questions` (replaces all; locked after attempts), `POST /admin/activities/{id}/publish-results`, `DELETE` (admin, only without submissions) |
+| Events | `GET/POST /admin/events`, `GET/PUT /admin/events/{id}`, `GET /admin/events/{id}/delete-impact` + `DELETE /admin/events/{id}[?force=true]` (admin; with registrations, submissions or points it needs `force=true` and then also removes them, the event's Arena activities and the points earned from them), `POST /admin/events/{id}/images`, `DELETE /admin/events/{id}/images/{imageId}`, `GET /admin/events/{id}/registrations` |
+| Arena | `GET/POST /admin/activities`, `GET/PUT /admin/activities/{id}`, `PUT /admin/activities/{id}/questions` (replaces all; locked after attempts), `POST /admin/activities/{id}/publish-results`, `GET /admin/activities/{id}/delete-impact` + `DELETE /admin/activities/{id}[?force=true]` (admin; with submissions or points it needs `force=true` and then also removes them) |
 | Submissions | `GET /admin/submissions?activity_id=&status=`, `POST /admin/submissions/{id}/evaluate` `{score, feedback?}` |
 | Participants | `GET /admin/users?q=&page=`, `GET /admin/users/{id}/stats`, `PATCH /admin/users/{id}` `{role?, is_active?}` (**admin only**) |
 | Achievements | `GET/POST /admin/achievements`, `POST/DELETE /admin/users/{id}/achievements/{code}` |

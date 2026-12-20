@@ -7,6 +7,8 @@ import type { EventAdmin } from '../../lib/types'
 import { fmtDate, fromLocalInput, toLocalInput, titleCase } from '../../lib/format'
 import { Btn, Card, ErrorText, Field, ImageUpload, Input, Pill, Select, Textarea, Toggle, useInvalidate } from './ui'
 import { Spinner } from '../../components/ui/States'
+import { useAuth } from '../../lib/auth'
+import { DeleteDialog, type DeleteTarget } from './DeleteDialog'
 
 interface FormValues {
   slug: string
@@ -232,6 +234,15 @@ export function AdminEvents() {
   const q = useQuery({ queryKey: ['admin-events'], queryFn: () => api.get<EventAdmin[]>('/admin/events') })
   const [editing, setEditing] = useState<number | 'new' | null>(null)
   const current = typeof editing === 'number' ? q.data?.find((e) => e.id === editing) : undefined
+  const isAdmin = useAuth().user?.role === 'admin'
+  const [selected, setSelected] = useState<Set<number>>(new Set())
+  const [deleting, setDeleting] = useState<DeleteTarget[] | null>(null)
+  const toggle = (id: number) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
+  const all = q.data ?? []
+  const dialog = deleting && (
+    <DeleteDialog kind="events" targets={deleting} onClose={() => setDeleting(null)}
+      onDeleted={() => { setDeleting(null); setSelected(new Set()); setEditing(null) }} />
+  )
 
   if (editing !== null) {
     return (
@@ -241,23 +252,46 @@ export function AdminEvents() {
         <EventForm key={current?.id ?? 'new'} ev={current} onDone={(e) => setEditing(e.id)} />
         {current && <Gallery ev={current} />}
         {current && current.registration_mode === 'internal' && <Registrants ev={current} />}
+        {current && isAdmin && (
+          <Card title="Danger zone">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-ink-2">Delete this event for good, with its registrations, Arena activities and the points earned from them.</p>
+              <Btn variant="danger" onClick={() => setDeleting([{ id: current.id, title: current.title }])}><Trash2 className="w-4 h-4" /> Delete event</Btn>
+            </div>
+          </Card>
+        )}
+        {dialog}
       </div>
     )
   }
   return (
-    <Card title="Events" actions={<Btn onClick={() => setEditing('new')}><Plus className="w-4 h-4" /> New event</Btn>}>
+    <Card title="Events" actions={
+      <div className="flex flex-wrap gap-2">
+        {isAdmin && selected.size > 0 && (
+          <Btn variant="danger" onClick={() => setDeleting(all.filter((x) => selected.has(x.id)).map((x) => ({ id: x.id, title: x.title })))}>
+            <Trash2 className="w-4 h-4" /> Delete selected ({selected.size})
+          </Btn>
+        )}
+        <Btn onClick={() => setEditing('new')}><Plus className="w-4 h-4" /> New event</Btn>
+      </div>
+    }>
+      {dialog}
       {q.isLoading ? <Spinner /> : (
         <ul className="divide-y divide-line">
           {(q.data ?? []).map((e) => (
             <li key={e.id} className="py-3 flex flex-wrap items-center gap-3 justify-between">
-              <div className="min-w-0">
+              <div className="min-w-0 flex items-start gap-3">
+                {isAdmin && <input type="checkbox" className="mt-1.5 w-4 h-4 accent-[#d93025] cursor-pointer" checked={selected.has(e.id)} onChange={() => toggle(e.id)} aria-label={`Select ${e.title}`} />}
+                <div className="min-w-0">
                 <button type="button" onClick={() => setEditing(e.id)} className="font-bold text-ink hover:underline text-left cursor-pointer">{e.title}</button>
                 <p className="text-xs text-ink-3">{fmtDate(e.starts_at)} · {titleCase(e.category)} · {e.registered_count} registered</p>
+                </div>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {e.is_published ? <Pill tone="green">Published</Pill> : <Pill>Draft</Pill>}
                 {e.is_tentative && <Pill tone="yellow">Proposed</Pill>}
                 <Pill tone={e.status === 'ongoing' ? 'red' : e.status === 'upcoming' ? 'blue' : 'grey'}>{titleCase(e.status)}</Pill>
+                {isAdmin && <Btn variant="ghost" aria-label={`Delete ${e.title}`} title="Delete" onClick={() => setDeleting([{ id: e.id, title: e.title }])}><Trash2 className="w-4 h-4 text-[#d93025]" /></Btn>}
               </div>
             </li>
           ))}

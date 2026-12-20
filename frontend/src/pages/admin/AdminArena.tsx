@@ -7,6 +7,8 @@ import type { ActivityAdmin, EventAdmin } from '../../lib/types'
 import { fromLocalInput, toLocalInput } from '../../lib/format'
 import { KIND_META } from '../../components/arena/ActivityCardView'
 import { Spinner } from '../../components/ui/States'
+import { useAuth } from '../../lib/auth'
+import { DeleteDialog, type DeleteTarget } from './DeleteDialog'
 import { Btn, Card, ErrorText, Field, Input, Pill, Select, Textarea, Toggle, useInvalidate } from './ui'
 
 interface ActForm {
@@ -228,6 +230,15 @@ export function AdminArena() {
   const events = useQuery({ queryKey: ['admin-events'], queryFn: () => api.get<EventAdmin[]>('/admin/events') })
   const [editing, setEditing] = useState<number | 'new' | null>(null)
   const current = typeof editing === 'number' ? acts.data?.find((a) => a.id === editing) : undefined
+  const isAdmin = useAuth().user?.role === 'admin'
+  const [selected, setSelected] = useState<Set<number>>(new Set())
+  const [deleting, setDeleting] = useState<DeleteTarget[] | null>(null)
+  const toggle = (id: number) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
+  const all = acts.data ?? []
+  const dialog = deleting && (
+    <DeleteDialog kind="activities" targets={deleting} onClose={() => setDeleting(null)}
+      onDeleted={() => { setDeleting(null); setSelected(new Set()); setEditing(null) }} />
+  )
 
   if (editing !== null) {
     return (
@@ -237,24 +248,47 @@ export function AdminArena() {
         <ActivityForm key={current?.id ?? 'new'} a={current} events={events.data ?? []} onDone={(x) => setEditing(x.id)} />
         {current?.kind === 'quiz' && <QuestionEditor key={`q-${current.id}`} a={current} />}
         {current && <Publish a={current} />}
+        {current && isAdmin && (
+          <Card title="Danger zone">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-ink-2">Delete this activity for good, with its questions, submissions and the points earned from it.</p>
+              <Btn variant="danger" onClick={() => setDeleting([{ id: current.id, title: current.title }])}><Trash2 className="w-4 h-4" /> Delete activity</Btn>
+            </div>
+          </Card>
+        )}
+        {dialog}
       </div>
     )
   }
   const ev = (id: number | null) => events.data?.find((e) => e.id === id)?.title
   return (
-    <Card title="Arena activities" actions={<Btn onClick={() => setEditing('new')}><Plus className="w-4 h-4" /> New activity</Btn>}>
+    <Card title="Arena activities" actions={
+      <div className="flex flex-wrap gap-2">
+        {isAdmin && selected.size > 0 && (
+          <Btn variant="danger" onClick={() => setDeleting(all.filter((x) => selected.has(x.id)).map((x) => ({ id: x.id, title: x.title })))}>
+            <Trash2 className="w-4 h-4" /> Delete selected ({selected.size})
+          </Btn>
+        )}
+        <Btn onClick={() => setEditing('new')}><Plus className="w-4 h-4" /> New activity</Btn>
+      </div>
+    }>
+      {dialog}
       {acts.isLoading ? <Spinner /> : (
         <ul className="divide-y divide-line">
           {(acts.data ?? []).map((a) => (
             <li key={a.id} className="py-3 flex flex-wrap items-center gap-3 justify-between">
-              <div className="min-w-0">
+              <div className="min-w-0 flex items-start gap-3">
+                {isAdmin && <input type="checkbox" className="mt-1.5 w-4 h-4 accent-[#d93025] cursor-pointer" checked={selected.has(a.id)} onChange={() => toggle(a.id)} aria-label={`Select ${a.title}`} />}
+                <div className="min-w-0">
                 <button type="button" onClick={() => setEditing(a.id)} className="font-bold text-ink hover:underline text-left cursor-pointer">{a.title}</button>
                 <p className="text-xs text-ink-3">{KIND_META[a.kind].label}{ev(a.event_id) ? ` · ${ev(a.event_id)}` : ''}{a.kind === 'quiz' ? ` · ${a.questions.length} questions` : ''} · {a.submission_count} submissions</p>
+                </div>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 <Pill tone={a.state === 'live' ? 'red' : a.state === 'scheduled' ? 'blue' : 'grey'}>{a.state}</Pill>
                 {a.pending_count > 0 && <Pill tone="yellow">{a.pending_count} to score</Pill>}
                 {a.results_published && <Pill tone="green">Results published</Pill>}
+                {isAdmin && <Btn variant="ghost" aria-label={`Delete ${a.title}`} title="Delete" onClick={() => setDeleting([{ id: a.id, title: a.title }])}><Trash2 className="w-4 h-4 text-[#d93025]" /></Btn>}
               </div>
             </li>
           ))}
