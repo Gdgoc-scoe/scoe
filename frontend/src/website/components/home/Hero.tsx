@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ExternalLink } from 'lucide-react'
 import { chapter } from '../../data/site'
-import { StatsTicker } from './StatsTicker'
 import { scrollToId } from '../../lib/hooks'
+import type { Announcement, Stat } from '../../../lib/types'
+import { StatsTicker as LiveStatsTicker } from '../../../components/home/StatsTicker'
 import './Hero.css'
 
 const GOOGLE = [
@@ -30,7 +31,7 @@ function ChapterPill() {
   )
 }
 
-export function Hero() {
+export function Hero({ announcement, stats }: { announcement?: Announcement | null; stats?: Stat[] }) {
   return (
     <section id="home" className="hero-surface relative flex min-h-[calc(100vh-4rem)] w-full flex-col items-center justify-between overflow-hidden px-4 pb-0 pt-14 sm:px-6 sm:pt-12 lg:px-8">
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -68,11 +69,15 @@ export function Hero() {
             Explore Events <ExternalLink className="h-4 w-4" />
           </Link>
         </div>
+        {announcement && (
+          <a href={announcement.link_url || '#recent-events'} className="mt-4 rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium text-ink-2">
+            {announcement.title}
+          </a>
+        )}
       </div>
 
-      <div className="relative z-10 mt-10 w-full">
-        <StatsTicker />
-      </div>
+      {stats && <div className="hero-entrance-ticker relative z-10 mt-10 w-full sm:mt-16"><LiveStatsTicker stats={stats} /></div>}
+
     </section>
   )
 }

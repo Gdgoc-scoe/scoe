@@ -63,7 +63,7 @@ export function RecentEvents({ events, loading }: { events: EventCard[]; loading
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
   const touchX = useRef<number | null>(null)
-  const slides: Slide[] = [...events.map((event) => ({ type: 'event' as const, event })), ...HIGHLIGHTS.map((photo) => ({ type: 'photo' as const, photo }))]
+  const slides: Slide[] = [...HIGHLIGHTS.map((photo) => ({ type: 'photo' as const, photo })), ...events.map((event) => ({ type: 'event' as const, event }))]
   const n = slides.length
   const go = useCallback((dir: number) => setIndex((i) => (n ? (i + dir + n) % n : 0)), [n])
 
@@ -97,7 +97,7 @@ export function RecentEvents({ events, loading }: { events: EventCard[]; loading
           aria-roledescription="carousel"
           aria-label="Recent events"
         >
-          {loading ? (
+          {loading && slides.length === 0 ? (
             <div className="absolute inset-0 animate-pulse bg-neutral-800" />
           ) : (
             slides.map((slide, i) => {
