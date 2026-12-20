@@ -1,0 +1,22 @@
+.community-header {
+  padding: 13px max(24px, min(5vw, 80px), calc((100vw - 1280px) / 2));
+  background: #fff;
+  border-bottom: 1px solid #e3e8f0;
+}
+.dark .community-header { background: #080808; border-bottom-color: #262626; }
+.community-nav-link {
+  padding: 9px 13px;
+  border-radius: 999px;
+  color: #505b6b;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.community-nav-link:hover { background: #f1f5fb; color: #174ea6; }
+.community-nav-link.is-active { background: #e8f0fe; color: #185abc; }
+.dark .community-nav-link { color: #bcbcbc; }
+.dark .community-nav-link:hover { background: #222; color: #fff; }
+.dark .community-nav-link.is-active { background: #262626; color: #fff; }
+@media (max-width: 800px) {
+  .community-header { padding: 10px 16px; }
+}

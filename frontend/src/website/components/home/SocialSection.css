@@ -1,0 +1,85 @@
+:where(html:not(.dark)) .social-community {
+  background:
+    radial-gradient(ellipse at 76% 39%, rgba(255, 202, 82, 0.25), transparent 31%),
+    radial-gradient(ellipse at 66% 75%, rgba(101, 183, 139, 0.17), transparent 33%),
+    linear-gradient(120deg, #fffaf0, #f3f8f1 58%, #fff5e8);
+  border-color: #d9cbb2;
+}
+:where(html:not(.dark)) .social-eyebrow {
+  color: #65512c;
+}
+:where(html:not(.dark)) .social-eyebrow::before {
+  content: '';
+  display: inline-block;
+  width: 20px;
+  height: 3px;
+  margin-right: 9px;
+  vertical-align: middle;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #4285f4 25%, #ea4335 25% 50%, #e5a600 50% 75%, #26934d 75%);
+}
+:where(html:not(.dark)) .social-orbit-lines { stroke: #a69d88; }
+:where(html:not(.dark)) .social-track.social-track-down {
+  background: #fff2cf;
+  border-color: #d3ad57;
+  box-shadow: 0 3px 10px #65512c20;
+}
+:where(html:not(.dark)) .social-track.social-track-up {
+  background: #fffdf6;
+  border-color: #a9bba8;
+  box-shadow: 0 3px 10px #36533b24;
+}
+.social-tracks {
+  position: relative;
+  height: clamp(125px, 12vw, 180px);
+  margin-top: 24px;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+}
+.social-track {
+  position: absolute;
+  top: 50%;
+  left: -5%;
+  width: 110%;
+  overflow: hidden;
+  border-block: 1px solid #d4d4d4;
+  background: #fafafa;
+}
+.dark .social-track { background: #151515; border-color: #383838; }
+.social-track-down { transform: translateY(-50%) rotate(2.5deg); z-index: 1; }
+.social-track-up { transform: translateY(-50%) rotate(-2.5deg); z-index: 2; }
+.social-track-motion {
+  display: flex;
+  width: max-content;
+  animation: social-track-scroll 42s linear infinite;
+}
+.social-track-up .social-track-motion { animation-direction: reverse; animation-duration: 48s; }
+.social-track-half { display: flex; align-items: center; }
+.social-track-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 25px;
+  color: #525252;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.dark .social-track-link { color: #d4d4d4; }
+.social-track-link:hover { color: #111; }
+.dark .social-track-link:hover { color: #fff; }
+.social-track-link::after {
+  content: '✦';
+  margin-left: 16px;
+  color: #a3a3a3;
+  font-size: 9px;
+}
+.social-tracks:hover .social-track-motion,
+.social-tracks:focus-within .social-track-motion { animation-play-state: paused; }
+@keyframes social-track-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .social-track-motion { animation: none; }
+}

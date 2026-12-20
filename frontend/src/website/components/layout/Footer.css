@@ -1,0 +1,31 @@
+.chapter-footer { background: #f8f5ef; }
+.dark .chapter-footer { background: #0b0c0e; }
+.chapter-footer .footer-brand-panel {
+  width: 100%;
+  align-items: center;
+  gap: clamp(20px, 4vw, 64px);
+}
+.footer-stroke-mark {
+  width: clamp(84px, 11vw, 156px);
+  height: auto;
+  flex-shrink: 0;
+  overflow: visible;
+}
+.footer-stroke-mark path {
+  fill: none;
+  stroke-width: 8.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.footer-stroke-mark.is-drawing path {
+  animation: footer-stroke-draw 0.8s cubic-bezier(.22, 1, .36, 1) both;
+}
+@keyframes footer-stroke-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .footer-stroke-mark path,
+  .footer-stroke-mark.is-drawing path { animation: none; stroke-dashoffset: 0; }
+}
