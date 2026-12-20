@@ -1,0 +1,79 @@
+/* Homepage in the style of my.moodi.org: condensed outlined display type, black highlight
+   boxes, hard-shadow pill buttons, deep indigo sections with halftone dots and wavy blobs,
+   a rounded black sheet over the hero, count-ups, tilted cards and a coverflow carousel.
+   Colours are GDG's (Google blue/red/yellow/green). Anton is self-hosted (OFL). */
+.mi { --ink: #0a0a0a; --indigo: #0f5132; --indigo-2: #1b7a45; --blue: #1e8e3e; --red: #ea4335; --yellow: #fbbc04; --green: #34a853;
+  color: #fff; background: #000; overflow-x: clip; width: 100%; }
+
+/* Indigo sections, halftone dots and blobs */
+.mi-indigo { position: relative; background: radial-gradient(120% 80% at 80% 10%, var(--indigo-2) 0%, var(--indigo) 45%, #08341f 100%); isolation: isolate; }
+.mi-blob { position: absolute; pointer-events: none; z-index: -1; }
+.mi-sheet { position: relative; z-index: 10; margin-top: -40px; box-shadow: 0 -18px 40px rgb(0 0 0 / 0.45); border-radius: 40px 40px 0 0; overflow: hidden; background: var(--ink); }
+
+/* Hero */
+.mi-hero { position: sticky; top: 64px; z-index: 0; min-height: min(100svh, 980px); display: grid; place-items: center; overflow: hidden; isolation: isolate; background: #062a18; }
+.mi-hero-slide { position: absolute; inset: -4%; background-size: cover; background-position: center; opacity: 0; transition: opacity 1.4s ease;
+  filter: grayscale(1) contrast(1.1) brightness(0.75) blur(2px); }
+.mi-hero-slide.on { opacity: 1; animation: mi-kenburns 9s ease-out both; }
+@keyframes mi-kenburns { from { transform: scale(1.12) translate(1.5%, 1%); } to { transform: scale(1) translate(0, 0); } }
+.mi-hero-tint { position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgb(6 42 24 / 0.65), rgb(15 81 50 / 0.8) 55%, rgb(10 10 10 / 0.95)); mix-blend-mode: normal; }
+.mi-hero-duo { position: absolute; inset: 0; z-index: 1; background: #1f9d55; mix-blend-mode: multiply; opacity: 0.85; }
+.mi-hero-dots { position: absolute; inset: 0; z-index: 2; opacity: 0.22; background-image: radial-gradient(#000 1.4px, transparent 1.6px); background-size: 6px 6px; }
+.mi-pop { animation: mi-pop 0.7s cubic-bezier(.34,1.56,.64,1) both; animation-delay: var(--d, 0s); }
+@keyframes mi-pop { from { transform: translateY(40px) scale(0.85) rotate(-3deg); opacity: 0; } }
+.mi-year { display: inline-flex; flex-direction: column; line-height: 0.86; font-size: 0.42em; margin-left: 0.12em; vertical-align: top; }
+
+/* Photo stack */
+.mi-polaroid { background: #fff; padding: 10px 10px 34px; border: 3px solid #000; border-radius: 14px; box-shadow: 8px 10px 0 #000; transition: transform 0.35s cubic-bezier(.34,1.56,.64,1); }
+.mi-polaroid:hover { transform: rotate(0deg) scale(1.04) !important; z-index: 5; }
+
+/* Tilted "why join" cards */
+.mi-why { position: relative; border: 3px solid #000; border-radius: 18px; box-shadow: 8px 10px 0 #000; overflow: hidden; color: #000;
+  transform: rotate(var(--r, 0deg)) translateY(var(--y, 0px)); transition: transform 0.35s cubic-bezier(.34,1.56,.64,1); }
+.mi-why:hover { transform: rotate(0deg) translateY(-10px) scale(1.03); }
+.mi-why-dots { position: absolute; inset: 0; opacity: 0.18; background-image: radial-gradient(#000 1.3px, transparent 1.5px); background-size: 8px 8px; }
+
+/* Floating prizes */
+.mi-float { animation: mi-float var(--t, 4s) ease-in-out infinite; animation-delay: var(--d, 0s); }
+@keyframes mi-float { 50% { transform: translateY(-16px) rotate(var(--rot, 6deg)); } }
+.mi-coin-spin { animation: mi-coin 2.4s linear infinite; }
+@keyframes mi-coin { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(0.12); } }
+
+/* Coverflow */
+.mi-flow { position: relative; height: clamp(300px, 46vw, 460px); perspective: 1400px; }
+.mi-flow-card { position: absolute; left: 50%; top: 0; width: min(680px, 84vw); height: 100%; border-radius: 22px; border: 3px solid #000; background: #fff; color: #000; overflow: hidden;
+  box-shadow: 0 14px 0 #000; transition: transform 0.7s cubic-bezier(.22,1,.36,1), opacity 0.6s, filter 0.6s; transform-style: preserve-3d; cursor: pointer; }
+.mi-flow-dot { width: 10px; height: 10px; border-radius: 999px; background: rgb(255 255 255 / 0.45); transition: width 0.3s, background 0.3s; }
+.mi-flow-dot[aria-current='true'] { width: 30px; background: #fff; }
+
+/* FAQ */
+.mi-faq { background: #fff; color: #111; border: 3px solid #000; border-radius: 16px; box-shadow: 0 6px 0 #000; transition: transform 0.2s; }
+.mi-faq:hover { transform: translateY(-2px); }
+.mi-faq summary { list-style: none; cursor: pointer; }
+.mi-faq summary::-webkit-details-marker { display: none; }
+.mi-faq .plus { transition: transform 0.3s cubic-bezier(.34,1.56,.64,1); }
+.mi-faq[open] .plus { transform: rotate(45deg); }
+.mi-faq summary:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; border-radius: 10px; }
+
+/* Stat count-up band */
+.mi-stat { font-family: 'Anton', 'Impact', sans-serif; line-height: 0.9; color: #8a8a8a; font-size: clamp(3rem, 8vw, 6.5rem); }
+
+/* Help bubble */
+.mi-help { position: fixed; right: 18px; bottom: 18px; z-index: 45; display: flex; align-items: center; gap: 8px; animation: mi-bob 6s ease-in-out infinite; }
+@keyframes mi-bob { 50% { transform: translateY(-6px); } }
+.mi-help-ping { animation: mi-ping 2s ease-in-out infinite; }
+@keyframes mi-ping { 50% { transform: scale(1.35); opacity: 0.6; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mi-rise, .mi-zoom { opacity: 1; transform: none; transition: none; }
+  .mi-hero-slide.on { animation: none; }
+}
+
+@media (min-width: 640px) { .mi-hero { top: 72px; } }
+
+/* Character illustrations: gentle idle motion */
+.mi-idle { animation: mi-idle 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes mi-idle { 50% { transform: translateY(-8px) rotate(-1deg); } }
+.mi-walk { animation: mi-walk 0.9s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes mi-walk { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-10px) rotate(1.5deg); } }
+@media (prefers-reduced-motion: reduce) { .mi-idle, .mi-walk { animation: none; } }

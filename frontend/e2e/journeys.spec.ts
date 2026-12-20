@@ -17,7 +17,11 @@ async function signIn(page: Page, email: string, password: string) {
 }
 
 async function nav(page: Page, label: string) {
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: label }).click()
+  const main = page.getByRole('navigation', { name: 'Main' })
+  if (await main.isVisible()) return main.getByRole('link', { name: label, exact: true }).click()
+  // Phones/tablets: the "MENU +" button opens a full-screen menu
+  await page.getByRole('button', { name: /Menu/ }).click()
+  await page.getByRole('navigation', { name: 'Menu links' }).getByRole('link', { name: label, exact: true }).click()
 }
 
 test.describe.serial('organiser + participant journeys', () => {
@@ -149,16 +153,16 @@ test.describe.serial('organiser + participant journeys', () => {
     await signIn(page, `tester_${R}@example.com`, 'secret123!')
     await nav(page, 'Rewards')
     await expect(page.getByRole('heading', { level: 1, name: /Rewards/ })).toBeVisible()
-    const card = page.locator('#loot-shelf li', { hasText: `Sticker ${R}` })
-    await card.getByRole('button', { name: 'Grab', exact: true }).click()
+    const card = page.getByRole('region', { name: 'Prizes' }).locator('li', { hasText: `Sticker ${R}` })
+    await card.getByRole('button', { name: 'Redeem', exact: true }).click()
     const dialog = page.getByRole('dialog')
-    await dialog.getByRole('textbox', { name: 'Note for the team' }).fill('One for my laptop')
-    await dialog.getByRole('button', { name: 'Grab it' }).click()
-    // The claw animation plays, then the ticket appears
-    await expect(page.getByRole('status')).toContainText('Request sent', { timeout: 15_000 })
-    await dialog.getByRole('button', { name: 'Nice!' }).click()
+    await dialog.getByRole('textbox', { name: /Note for the team/ }).fill('One for my laptop')
+    await dialog.getByRole('button', { name: 'Yes, redeem' }).click()
+    // Quick appraisal, then the prize ticket appears
+    await expect(page.getByRole('status')).toContainText('Request sent', { timeout: 10_000 })
+    await dialog.getByRole('button', { name: 'Done' }).click()
     await expect(dialog).toHaveCount(0)
-    const loot = page.getByRole('region', { name: 'My loot' })
+    const loot = page.getByRole('region', { name: 'My requests' })
     await expect(loot.getByText('Checking', { exact: true })).toBeVisible()
     await expect(card.getByRole('button', { name: 'Limit reached' })).toBeDisabled()
     // Spending never lowers the leaderboard score
@@ -184,18 +188,11 @@ test.describe.serial('organiser + participant journeys', () => {
   })
 })
 
-test('theme: system default, manual override persists, back to system', async ({ page }) => {
+test('one fixed site theme, even when the device prefers dark', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/')
-  await expect(page.locator('html')).toHaveClass(/dark/)
-  await page.getByRole('button', { name: /Sign in and settings/ }).click()
-  await page.getByRole('radio', { name: 'Light' }).click()
   await expect(page.locator('html')).not.toHaveClass(/dark/)
-  await page.reload()
-  await expect(page.locator('html')).not.toHaveClass(/dark/)
-  await page.getByRole('button', { name: /Sign in and settings/ }).click()
-  await page.getByRole('radio', { name: 'System' }).click()
-  await expect(page.locator('html')).toHaveClass(/dark/)
+  await expect(page.locator('.mi-shell')).toBeVisible()
 })
 
 test('navigation highlights the active page and nothing overflows', async ({ page }) => {
@@ -203,7 +200,7 @@ test('navigation highlights the active page and nothing overflows', async ({ pag
   for (const [label, path] of [['Events', '/events'], ['Arena', '/arena'], ['Leaderboard', '/leaderboard'], ['Rewards', '/rewards'], ['About', '/about'], ['Home', '/']] as const) {
     await nav(page, label)
     await expect(page).toHaveURL(new RegExp(`${path}$`))
-    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: label })).toHaveAttribute('aria-current', 'page')
+    await expect(page.locator('nav a[aria-current="page"]').filter({ hasText: new RegExp(`^${label}$`) }).first()).toBeAttached()
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     expect(overflow).toBeLessThanOrEqual(0)
   }

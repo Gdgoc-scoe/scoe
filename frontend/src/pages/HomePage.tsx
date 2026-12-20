@@ -1,29 +1,21 @@
-import { Hero } from '../website/components/home/Hero'
-import { UpcomingEvent } from '../components/home/UpcomingEvent'
-import { RecentEvents } from '../components/home/RecentEvents'
-import { AboutSection } from '../components/home/AboutSection'
-import { ResourcesSection } from '../components/home/ResourcesSection'
-import { SocialSection } from '../components/home/SocialSection'
+import { MiHome } from '../components/home/mi/MiHome'
 import { ErrorState } from '../components/ui/States'
 import { useHome } from '../lib/queries'
 
 /**
- * Homepage — section order is fixed by the spec:
- * Hero → Upcoming event → Stats → Recent events → Intro → What we do → Vision & mission → Resources → Social → Footer.
+ * Homepage — styled after my.moodi.org (see components/home/mi). The previous sections
+ * (Hero, UpcomingEvent, RecentEvents, AboutSection, …) stay in components/home.
  */
 export function HomePage() {
   const home = useHome()
-  const d = home.data
-  const whatsapp = d?.social.find((s) => s.platform === 'whatsapp')?.url
   return (
     <>
-      <Hero announcement={d?.announcements[0]} stats={d?.stats} />
-      {home.isError && <ErrorState error={home.error} onRetry={() => home.refetch()} />}
-      <UpcomingEvent event={d?.upcoming} loading={home.isLoading} joinUrl={whatsapp} />
-      <RecentEvents events={d?.recent ?? []} loading={home.isLoading} />
-      <AboutSection />
-      <ResourcesSection resources={d?.resources ?? []} />
-      <SocialSection links={d?.social ?? []} />
+      <MiHome data={home.data} loading={home.isLoading} />
+      {home.isError && (
+        <div className="w-full bg-black py-10">
+          <ErrorState error={home.error} onRetry={() => home.refetch()} />
+        </div>
+      )}
     </>
   )
 }

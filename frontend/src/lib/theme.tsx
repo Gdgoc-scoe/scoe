@@ -36,7 +36,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return () => mq.removeEventListener('change', onChange)
   }, [])
 
-  const resolved: 'light' | 'dark' = preference === 'system' ? (systemDark ? 'dark' : 'light') : preference
+  // The site now has one fixed look (styled after my.moodi.org — see styles/mi-theme.css), so
+  // light/dark switching is off. The preference API is kept so existing callers still work.
+  const MI_FIXED_THEME = true
+  const resolved: 'light' | 'dark' = MI_FIXED_THEME ? 'light' : preference === 'system' ? (systemDark ? 'dark' : 'light') : preference
 
   useEffect(() => {
     const root = document.documentElement

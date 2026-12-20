@@ -11,7 +11,6 @@ import { useMyStats } from '../lib/queries'
 import type { UserMe } from '../lib/types'
 import { ErrorState, SignInPrompt, Spinner } from '../components/ui/States'
 import { UserAvatar } from '../components/ui/UserAvatar'
-import { ThemeSelector } from '../components/ui/ThemeToggle'
 import { ProfileStatsView, StatTiles } from '../components/profile/ProfileStatsView'
 
 const profileSchema = z.object({
@@ -108,11 +107,6 @@ function Settings({ user }: { user: UserMe }) {
       </section>
 
       <div className="space-y-4">
-        <section className="rounded-3xl border border-line bg-surface p-5 sm:p-6">
-          <h2 className="text-base font-extrabold text-ink mb-1">Appearance</h2>
-          <p className="text-sm text-ink-2 mb-4">System follows your device. Your choice is saved to your account.</p>
-          <ThemeSelector />
-        </section>
         <section className="rounded-3xl border border-line bg-surface p-5 sm:p-6">
           <h2 className="text-base font-extrabold text-ink mb-1">{user.has_password ? 'Change password' : 'Set a password'}</h2>
           <p className="text-sm text-ink-2 mb-4">

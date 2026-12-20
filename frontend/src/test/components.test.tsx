@@ -7,6 +7,7 @@ import { ThemeProvider, useTheme } from '../lib/theme'
 import { AuthProvider } from '../lib/auth'
 import { api, ApiError } from '../lib/api'
 import { BottomNav } from '../components/layout/BottomNav'
+import { Header } from '../components/layout/Header'
 import { StatsTicker } from '../components/home/StatsTicker'
 import { ThemeSelector } from '../components/ui/ThemeToggle'
 
@@ -53,6 +54,17 @@ describe('BottomNav', () => {
   })
 })
 
+describe('Header', () => {
+  it('lists the six sections in the black header and marks the current one', () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('null'))
+    const { container } = wrap(<Header />, '/arena')
+    const main = container.querySelector('nav[aria-label="Main"]')!
+    const links = [...main.querySelectorAll('a')].map((l) => l.textContent)
+    expect(links).toEqual(['Home', 'Events', 'Arena', 'Leaderboard', 'Rewards', 'About'])
+    expect(main.querySelector('a[aria-current="page"]')).toHaveTextContent('Arena')
+  })
+})
+
 describe('StatsTicker', () => {
   it('renders nothing when there are no admin-managed stats', () => {
     const { container } = render(<StatsTicker stats={[]} />)
@@ -69,15 +81,14 @@ describe('theme', () => {
     const { preference, resolved } = useTheme()
     return <p data-testid="t">{preference}/{resolved}</p>
   }
-  it('defaults to system, lets the user override, and persists the choice', async () => {
+  it('keeps the one fixed site theme while still saving the stored preference', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('null'))
     wrap(<><ThemeSelector /><Probe /></>)
     expect(screen.getByTestId('t')).toHaveTextContent('system/light')
     await userEvent.click(screen.getByRole('radio', { name: 'Dark' }))
-    expect(screen.getByTestId('t')).toHaveTextContent('dark/dark')
-    expect(document.documentElement).toHaveClass('dark')
-    expect(localStorage.getItem('gdgoc-theme')).toBe('dark')
-    await userEvent.click(screen.getByRole('radio', { name: 'System' }))
+    expect(screen.getByTestId('t')).toHaveTextContent('dark/light')
     expect(document.documentElement).not.toHaveClass('dark')
+    expect(localStorage.getItem('gdgoc-theme')).toBe('dark')
   })
+
 })

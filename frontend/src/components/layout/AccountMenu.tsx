@@ -2,10 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { LayoutDashboard, LogIn, LogOut, Shield, User } from 'lucide-react'
 import { useAuth, isStaff } from '../../lib/auth'
-import { ThemeSelector } from '../ui/ThemeToggle'
 import { UserAvatar } from '../ui/UserAvatar'
 
-/** Top-right account control: avatar (signed in) or "Sign in", with a menu that also holds the theme selector. */
+/** Top-right account control on the black header: avatar (signed in) or "Sign in". */
 export function AccountMenu() {
   const { user, signOut } = useAuth()
   const [open, setOpen] = useState(false)
@@ -35,26 +34,26 @@ export function AccountMenu() {
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={user ? `Account menu for ${user.name}` : 'Sign in and settings'}
-        className="flex items-center gap-2 h-10 pl-1 pr-1 sm:pr-3 rounded-full border border-line bg-surface shadow-[0_2px_10px_rgba(0,0,0,0.04)] hover:border-line-strong transition-colors cursor-pointer"
+        aria-label={user ? `Account menu for ${user.name}` : 'Sign in'}
+        className="flex items-center gap-2 h-10 pl-1 pr-1 sm:pr-3 rounded-full border-[3px] border-white bg-white text-black hover:bg-[#fbbc04] hover:border-[#fbbc04] transition-colors cursor-pointer"
       >
         {user ? (
           <>
             <UserAvatar name={user.name} url={user.avatar_url} size={32} />
-            <span className="hidden sm:inline text-[13px] font-semibold text-ink max-w-[120px] truncate">{user.username}</span>
+            <span className="hidden sm:inline font-['Anton',Impact,sans-serif] uppercase tracking-wide text-[15px] max-w-[120px] truncate">{user.username}</span>
           </>
         ) : (
           <>
-            <span className="w-8 h-8 rounded-full bg-accent-soft text-accent flex items-center justify-center">
+            <span className="w-8 h-8 rounded-full bg-black text-white flex items-center justify-center">
               <User className="w-4 h-4" />
             </span>
-            <span className="hidden sm:inline text-[13px] font-semibold text-ink">Sign in</span>
+            <span className="hidden sm:inline font-['Anton',Impact,sans-serif] uppercase tracking-wide text-[15px]">Sign in</span>
           </>
         )}
       </button>
 
       {open && (
-        <div role="menu" className="page-fade-enter absolute right-0 mt-2 w-72 z-[70] rounded-2xl border border-line bg-surface p-2 shadow-[0_18px_50px_rgba(0,0,0,0.16)]">
+        <div role="menu" className="page-fade-enter absolute right-0 mt-3 w-72 z-[70] rounded-2xl border-[3px] border-black bg-white text-[#111] p-2 shadow-[0_8px_0_#000] [--c-ink:#111] [--c-ink-3:#6b7280] [--c-surface-2:#f3f4f6] [--c-line:#e5e7eb] [--c-accent:#1a73e8]">
           {user ? (
             <div className="flex items-center gap-3 px-3 py-2.5 mb-1 border-b border-line">
               <UserAvatar name={user.name} url={user.avatar_url} size={38} />
@@ -78,10 +77,6 @@ export function AccountMenu() {
               <Shield className="w-4 h-4 text-[#34a853]" /> Admin dashboard
             </Link>
           )}
-          <div className="px-3 pt-3 pb-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-ink-3 mb-2">Appearance</p>
-            <ThemeSelector size="sm" />
-          </div>
           {user && (
             <button
               type="button"

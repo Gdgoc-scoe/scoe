@@ -3,9 +3,9 @@ import { Suspense } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { ErrorBoundary, Spinner } from '../ui/States'
 import { Header } from './Header'
-import { BottomNav } from './BottomNav'
 import { Footer } from './Footer'
 import { Splash } from './Splash'
+import { MusicDisc } from './MusicDisc'
 import { scrollToId, scrollToTop, useLenis, useRevealOnScroll, useScrollProgress } from '../../lib/hooks'
 
 export function Layout() {
@@ -25,7 +25,7 @@ export function Layout() {
   }, [pathname, hash])
 
   return (
-    <div className="min-h-screen bg-page">
+    <div className="mi-shell min-h-screen bg-page">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-full focus:bg-surface focus:text-ink focus:border focus:border-line">
         Skip to content
       </a>
@@ -40,7 +40,7 @@ export function Layout() {
         </ErrorBoundary>
       </main>
       <Footer />
-      <BottomNav />
+      <MusicDisc />
     </div>
   )
 }
