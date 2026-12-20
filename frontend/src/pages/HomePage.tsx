@@ -1,6 +1,5 @@
-import { Hero } from '../components/home/Hero'
+import { Hero } from '../website/components/home/Hero'
 import { UpcomingEvent } from '../components/home/UpcomingEvent'
-import { StatsTicker } from '../components/home/StatsTicker'
 import { RecentEvents } from '../components/home/RecentEvents'
 import { AboutSection } from '../components/home/AboutSection'
 import { ResourcesSection } from '../components/home/ResourcesSection'
@@ -18,16 +17,10 @@ export function HomePage() {
   const whatsapp = d?.social.find((s) => s.platform === 'whatsapp')?.url
   return (
     <>
-      <Hero announcement={d?.announcements[0]} />
-      {home.isError ? (
-        <ErrorState error={home.error} onRetry={() => home.refetch()} />
-      ) : (
-        <>
-          <UpcomingEvent event={d?.upcoming} loading={home.isLoading} joinUrl={whatsapp} />
-          <StatsTicker stats={d?.stats ?? []} />
-          <RecentEvents events={d?.recent ?? []} loading={home.isLoading} />
-        </>
-      )}
+      <Hero announcement={d?.announcements[0]} stats={d?.stats} />
+      {home.isError && <ErrorState error={home.error} onRetry={() => home.refetch()} />}
+      <UpcomingEvent event={d?.upcoming} loading={home.isLoading} joinUrl={whatsapp} />
+      <RecentEvents events={d?.recent ?? []} loading={home.isLoading} />
       <AboutSection />
       <ResourcesSection resources={d?.resources ?? []} />
       <SocialSection links={d?.social ?? []} />
