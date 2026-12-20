@@ -11,11 +11,15 @@ import type {
   ProfileStats,
   RankingRow,
   Resource,
+  Reward,
+  RewardsMe,
   SiteData,
   UserPublic,
 } from './types'
 
 export const keys = {
+  rewards: ['rewards'] as const,
+  myRewards: ['my-rewards'] as const,
   home: ['home'] as const,
   site: ['site'] as const,
   events: (p: object) => ['events', p] as const,
@@ -66,3 +70,7 @@ export const usePublicProfile = (username: string) =>
   })
 
 export const useResources = () => useQuery({ queryKey: keys.resources, queryFn: () => api.get<Resource[]>('/resources'), staleTime: 5 * 60_000 })
+
+export const useRewards = () => useQuery({ queryKey: keys.rewards, queryFn: () => api.get<Reward[]>('/rewards'), staleTime: 15_000 })
+export const useMyRewards = (enabled: boolean) =>
+  useQuery({ queryKey: keys.myRewards, queryFn: () => api.get<RewardsMe>('/rewards/me'), enabled })

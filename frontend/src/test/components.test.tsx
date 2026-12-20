@@ -44,11 +44,11 @@ describe('api client', () => {
 })
 
 describe('BottomNav', () => {
-  it('shows the five sections in order and marks the current one', () => {
+  it('shows the six sections in order and marks the current one', () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('null'))
     wrap(<BottomNav />, '/arena')
     const links = screen.getAllByRole('link').map((l) => l.textContent)
-    expect(links).toEqual(['Home', 'Events', 'Arena', 'Leaderboard', 'About'])
+    expect(links).toEqual(['Home', 'Events', 'Arena', 'Leaderboard', 'Rewards', 'About'])
     expect(screen.getByRole('link', { name: 'Arena' })).toHaveAttribute('aria-current', 'page')
   })
 })

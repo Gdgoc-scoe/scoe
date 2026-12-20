@@ -17,6 +17,7 @@ const ActivityPage = lazy(() => import('./pages/arena/ActivityPage').then((m) =>
 const LeaderboardPage = lazy(() => import('./pages/LeaderboardPage').then((m) => ({ default: m.LeaderboardPage })))
 const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })))
 const ResourcesPage = lazy(() => import('./pages/ResourcesPage').then((m) => ({ default: m.ResourcesPage })))
+const RewardsPage = lazy(() => import('./pages/rewards/RewardsPage').then((m) => ({ default: m.RewardsPage })))
 const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })))
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })))
 const UserPage = lazy(() => import('./pages/UserPage').then((m) => ({ default: m.UserPage })))
@@ -49,6 +50,7 @@ export function App() {
                   <Route path="arena/events/:slug" element={<ArenaEventPage />} />
                   <Route path="arena/:slug" element={<ActivityPage />} />
                   <Route path="leaderboard" element={<LeaderboardPage />} />
+                  <Route path="rewards" element={<RewardsPage />} />
                   <Route path="about" element={<AboutPage />} />
                   {/* old links */}
                   <Route path="team" element={<Navigate to="/about" replace />} />

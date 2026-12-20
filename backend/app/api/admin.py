@@ -12,6 +12,7 @@ from app.core.errors import bad_request, conflict, not_found
 from app.models.arena import Activity, Question, Submission, SubmissionStatus
 from app.models.content import Announcement, Resource, SocialLink, Stat
 from app.models.event import Event, EventImage, Registration
+from app.models.rewards import Redemption, RedemptionStatus
 from app.models.scoring import Achievement
 from app.models.user import Role, User
 from app.schemas.arena import ActivityAdmin, ActivityIn, EvaluationIn, PublishResultsOut, QuestionIn, SubmissionAdmin
@@ -313,4 +314,5 @@ def overview(db: DB, _: Organizer) -> dict:
         "live_activities": count(Activity, Activity.is_active.is_(True)),
         "pending_submissions": count(Submission, Submission.status == SubmissionStatus.submitted),
         "registrations": count(Registration),
+        "pending_redemptions": count(Redemption, Redemption.status == RedemptionStatus.pending),
     }

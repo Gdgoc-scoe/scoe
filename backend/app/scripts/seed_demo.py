@@ -12,7 +12,7 @@ from sqlalchemy import select
 
 from app.core.config import get_settings
 from app.core.database import session_factory, utcnow
-from app.models import Activity, ActivityKind, Event, Option, Question
+from app.models import Activity, ActivityKind, Event, Option, Question, Redemption, Reward
 
 SLUG = "demo-arena-event"
 
@@ -22,6 +22,21 @@ QUESTIONS = [
     ("Which command creates a new Git branch and switches to it?", ["git checkout -b name", "git branch -d name", "git merge name", "git push name"], 0),
     ("Which HTTP status code means 'Not Found'?", ["404", "200", "500", "301"], 0),
 ]
+
+
+DEMO_REWARDS = [
+    ("demo-sticker-pack", "[Demo] Sticker Pack", "Demo prize for local testing — not a real offer.", 3, 20, "sticker"),
+    ("demo-coffee-mug", "[Demo] Coffee Mug", "Demo prize for local testing — not a real offer.", 5, 5, "mug"),
+    ("demo-t-shirt", "[Demo] T-shirt", "Demo prize for local testing — not a real offer.", 8, 0, "shirt"),
+    ("demo-event-pass", "[Demo] Priority Pass", "Demo prize for local testing — not a real offer.", 50, None, "ticket"),
+]
+
+
+def _add_demo_rewards(db) -> None:
+    """Demo prizes so the Rewards shop can be tried locally (clearly labelled, dev only)."""
+    for i, (slug, title, desc, cost, stock, icon) in enumerate(DEMO_REWARDS):
+        if not db.scalar(select(Reward.id).where(Reward.slug == slug)):
+            db.add(Reward(slug=slug, title=title, description=desc, cost=cost, stock=stock, icon=icon, is_active=True, sort=i, per_user_limit=1))
 
 
 def main() -> None:
@@ -36,10 +51,18 @@ def main() -> None:
                     db.delete(a)
                 db.delete(ev)
                 db.commit()
+            demo_rewards = list(db.scalars(select(Reward).where(Reward.slug.like("demo-%"))))
+            for r in demo_rewards:
+                for red in db.scalars(select(Redemption).where(Redemption.reward_id == r.id)):
+                    db.delete(red)
+                db.delete(r)
+            db.commit()
             print("Demo data removed.")
             return
         if ev:
-            print("Demo data already present.")
+            _add_demo_rewards(db)
+            db.commit()
+            print("Demo event already present; demo rewards ensured.")
             return
         now = utcnow()
         ev = Event(
@@ -69,8 +92,9 @@ def main() -> None:
             ends_at=now + timedelta(days=30),
         )
         db.add_all([quiz, challenge])
+        _add_demo_rewards(db)
         db.commit()
-        print("Demo event and activities created.")
+        print("Demo event, activities and rewards created.")
     finally:
         db.close()
 

@@ -5,6 +5,7 @@ from app.models.event import Event, EventImage, Registration
 from app.models.arena import Activity, ActivityKind, Option, Question, Submission, SubmissionStatus
 from app.models.scoring import Achievement, PointsEntry, UserAchievement
 from app.models.content import Announcement, Resource, SiteSetting, SocialLink, Stat
+from app.models.rewards import Redemption, RedemptionStatus, Reward
 
 __all__ = [
     "Achievement",
@@ -17,8 +18,11 @@ __all__ = [
     "Option",
     "PointsEntry",
     "Question",
+    "Redemption",
+    "RedemptionStatus",
     "Registration",
     "Resource",
+    "Reward",
     "Role",
     "SiteSetting",
     "SocialLink",

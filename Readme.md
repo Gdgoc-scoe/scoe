@@ -86,6 +86,12 @@ A centralized ranking system featuring:
 - Competition results.
 - Points and achievements.
 
+### 🎁 Rewards
+A retro pixel-art prize shop where members spend the points they've earned:
+- Coins = leaderboard points minus what's been spent; spending never lowers anyone's rank.
+- Every request is checked by an admin, who sees where the member's points came from, before it's approved.
+- Rejected or cancelled requests return the coins; stock and per-member limits are enforced on the server.
+
 ### 👤 User Accounts
 Optional authentication with persistent participant profiles.
 

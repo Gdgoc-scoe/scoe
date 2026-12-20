@@ -1,6 +1,6 @@
 import { NavLink, Route, Routes } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { CalendarDays, ClipboardCheck, Gamepad2, LayoutDashboard, Newspaper, ShieldAlert, Users } from 'lucide-react'
+import { CalendarDays, ClipboardCheck, Gamepad2, Gift, LayoutDashboard, Newspaper, ShieldAlert, Users } from 'lucide-react'
 import { api } from '../../lib/api'
 import { isStaff, useAuth } from '../../lib/auth'
 import { SignInPrompt, Spinner } from '../../components/ui/States'
@@ -9,6 +9,7 @@ import { AdminEvents } from './AdminEvents'
 import { AdminArena } from './AdminArena'
 import { AdminSubmissions, AdminUsers } from './AdminPeople'
 import { AdminContent } from './AdminContent'
+import { AdminRewards } from './AdminRewards'
 import { Card } from './ui'
 import { cn } from '../../lib/cn'
 
@@ -19,6 +20,7 @@ const TABS = [
   { to: '/admin/submissions', label: 'Submissions', Icon: ClipboardCheck },
   { to: '/admin/participants', label: 'Participants', Icon: Users },
   { to: '/admin/content', label: 'Content', Icon: Newspaper },
+  { to: '/admin/rewards', label: 'Rewards', Icon: Gift, adminOnly: true },
 ]
 
 function Overview() {
@@ -29,11 +31,12 @@ function Overview() {
     ['registrations', 'Registrations', '#fbbc05'],
     ['live_activities', 'Active activities', '#ea4335'],
     ['pending_submissions', 'Submissions to score', '#a142f4'],
+    ['pending_redemptions', 'Rewards to verify', '#fbbc05'],
   ]
   return (
     <Card title="Overview">
       {q.isLoading ? <Spinner /> : (
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {tiles.map(([k, label, color]) => (
             <div key={k} className="rounded-2xl border border-line p-4 border-t-[3px]" style={{ borderTopColor: color }}>
               <div className="text-3xl font-bold text-ink tabular-nums">{q.data?.[k] ?? 0}</div>
@@ -71,7 +74,7 @@ export function AdminPage() {
         </div>
       </div>
       <nav aria-label="Admin sections" className="flex gap-1.5 overflow-x-auto scrollbar-none pb-2 mb-5 -mx-1 px-1">
-        {TABS.map(({ to, label, Icon }) => (
+        {TABS.filter((t) => !('adminOnly' in t) || user.role === 'admin').map(({ to, label, Icon }) => (
           <NavLink
             key={label}
             to={to}
@@ -89,6 +92,7 @@ export function AdminPage() {
         <Route path="submissions" element={<AdminSubmissions />} />
         <Route path="participants" element={<AdminUsers />} />
         <Route path="content" element={<AdminContent />} />
+        <Route path="rewards" element={user.role === 'admin' ? <AdminRewards /> : <EmptyState title="Admins only">Only admins can manage rewards and verify requests.</EmptyState>} />
       </Routes>
     </div>
   )

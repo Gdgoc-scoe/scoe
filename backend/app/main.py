@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import admin, auth, public, users
+from app.api import admin, auth, public, rewards, users
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 
@@ -51,7 +51,7 @@ def create_app() -> FastAPI:
         allow_headers=["Content-Type", "X-GDG-Client"],
     )
 
-    for r in (auth.router, users.router, public.router, admin.router):
+    for r in (auth.router, users.router, public.router, admin.router, rewards.router, rewards.admin_router):
         app.include_router(r, prefix="/api")
 
     @app.get("/api/health", tags=["site"])

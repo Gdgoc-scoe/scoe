@@ -330,3 +330,82 @@ export interface Page<T> {
   page: number
   page_size: number
 }
+
+// ---- Rewards shop -------------------------------------------------------------------------
+
+export type RewardIcon = 'gift' | 'trophy' | 'shirt' | 'sticker' | 'mug' | 'ticket' | 'badge' | 'star'
+export type RedemptionStatus = 'pending' | 'approved' | 'fulfilled' | 'rejected' | 'cancelled'
+
+export interface Reward {
+  id: number
+  slug: string
+  title: string
+  description: string
+  cost: number
+  stock: number | null
+  per_user_limit: number | null
+  image_url: string | null
+  icon: RewardIcon
+  sold_out: boolean
+  my_active: number
+  can_redeem: boolean
+  blocked_reason: string | null
+}
+
+export interface RewardAdmin {
+  id: number
+  slug: string
+  title: string
+  description: string
+  cost: number
+  stock: number | null
+  per_user_limit: number | null
+  image_url: string | null
+  icon: RewardIcon
+  is_active: boolean
+  sort: number
+  created_at: string
+  pending: number
+  approved: number
+  fulfilled: number
+}
+
+export interface CoinBalance {
+  earned: number
+  held: number
+  spent: number
+  available: number
+}
+
+export interface Redemption {
+  id: number
+  reward_id: number
+  reward_title: string
+  cost: number
+  status: RedemptionStatus
+  user_note: string
+  admin_note: string
+  created_at: string
+  decided_at: string | null
+  fulfilled_at: string | null
+}
+
+export interface RewardsMe {
+  balance: CoinBalance
+  redemptions: Redemption[]
+}
+
+export interface RedemptionAdmin extends Redemption {
+  member: { id: string; username: string; name: string; email: string; avatar_url: string | null; joined_at: string }
+  decided_by: string | null
+}
+
+export interface RedemptionReview extends RedemptionAdmin {
+  evidence: {
+    balance: CoinBalance
+    stats: ProfileStats
+    manual_points: number
+    other_redemptions: Record<string, number>
+    flags: string[]
+  }
+}

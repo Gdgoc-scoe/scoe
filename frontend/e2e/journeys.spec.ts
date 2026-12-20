@@ -130,6 +130,58 @@ test.describe.serial('organiser + participant journeys', () => {
     await page.goto(`/leaderboard?board=event&event=${EVENT_SLUG}`)
     await expect(page.getByRole('list', { name: 'Rankings' }).getByText('18')).toBeVisible() // 1 quiz + 17 challenge
   })
+
+  test('admin adds a prize to the rewards shop', async ({ page }) => {
+    await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD)
+    await page.goto('/admin/rewards')
+    await page.getByRole('tab', { name: 'Prizes' }).click()
+    await page.getByRole('button', { name: 'New prize' }).click()
+    await page.getByLabel('Prize name').fill(`Sticker ${R}`)
+    await page.getByLabel('Cost (points)').fill('10')
+    await page.getByLabel('Stock').fill('5')
+    await page.getByRole('group', { name: 'Picture' }).getByRole('button', { name: 'sticker' }).click()
+    await page.getByText('Show in the shop').click()
+    await page.getByRole('button', { name: 'Add prize' }).click()
+    await expect(page.locator('li', { hasText: `Sticker ${R}` }).getByText('In shop')).toBeVisible()
+  })
+
+  test('participant redeems the prize with leaderboard points', async ({ page }) => {
+    await signIn(page, `tester_${R}@example.com`, 'secret123!')
+    await nav(page, 'Rewards')
+    await expect(page.getByRole('heading', { level: 1, name: /Rewards/ })).toBeVisible()
+    const card = page.locator('#loot-shelf li', { hasText: `Sticker ${R}` })
+    await card.getByRole('button', { name: 'Grab', exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('textbox', { name: 'Note for the team' }).fill('One for my laptop')
+    await dialog.getByRole('button', { name: 'Grab it' }).click()
+    // The claw animation plays, then the ticket appears
+    await expect(page.getByRole('status')).toContainText('Request sent', { timeout: 15_000 })
+    await dialog.getByRole('button', { name: 'Nice!' }).click()
+    await expect(dialog).toHaveCount(0)
+    const loot = page.getByRole('region', { name: 'My loot' })
+    await expect(loot.getByText('Checking', { exact: true })).toBeVisible()
+    await expect(card.getByRole('button', { name: 'Limit reached' })).toBeDisabled()
+    // Spending never lowers the leaderboard score
+    await nav(page, 'Leaderboard')
+    await expect(page.getByRole('list', { name: 'Rankings' }).getByText('E2E Tester (you)')).toBeVisible()
+  })
+
+  test('admin verifies the member, approves and hands the prize over', async ({ page }) => {
+    await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD)
+    await page.goto('/admin/rewards')
+    const row = page.locator('li', { hasText: `tester_${R}` }).filter({ hasText: `Sticker ${R}` })
+    await row.getByRole('button', { name: 'Review' }).click()
+    await expect(row.getByText('Where the points came from')).toBeVisible()
+    await expect(row.getByText(`Quiz ${R}`)).toBeVisible()
+    await row.getByRole('button', { name: 'Approve' }).click()
+    await expect(page.locator('li', { hasText: `tester_${R}` }).filter({ hasText: `Sticker ${R}` })).toHaveCount(0)
+    await page.getByLabel('Status').selectOption('approved')
+    const approved = page.locator('li', { hasText: `tester_${R}` }).filter({ hasText: `Sticker ${R}` })
+    await approved.getByRole('button', { name: 'Details' }).click()
+    await approved.getByRole('button', { name: 'Mark as handed over' }).click()
+    await page.getByLabel('Status').selectOption('fulfilled')
+    await expect(page.locator('li', { hasText: `tester_${R}` }).filter({ hasText: `Sticker ${R}` }).getByText('Handed over')).toBeVisible()
+  })
 })
 
 test('theme: system default, manual override persists, back to system', async ({ page }) => {
@@ -148,7 +200,7 @@ test('theme: system default, manual override persists, back to system', async ({
 
 test('navigation highlights the active page and nothing overflows', async ({ page }) => {
   await page.goto('/')
-  for (const [label, path] of [['Events', '/events'], ['Arena', '/arena'], ['Leaderboard', '/leaderboard'], ['About', '/about'], ['Home', '/']] as const) {
+  for (const [label, path] of [['Events', '/events'], ['Arena', '/arena'], ['Leaderboard', '/leaderboard'], ['Rewards', '/rewards'], ['About', '/about'], ['Home', '/']] as const) {
     await nav(page, label)
     await expect(page).toHaveURL(new RegExp(`${path}$`))
     await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: label })).toHaveAttribute('aria-current', 'page')

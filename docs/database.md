@@ -34,6 +34,10 @@ stats · social_links · resources · announcements · site_settings   (site con
 | `resources` | `title`, `kind` (`learning`/`documentation`/`project`/`publication`), `provider`, `url`, `level`, `tags`, `is_published` | |
 | `announcements` | `title`, `body`, `link_url`, `link_label`, `is_active` | newest active one shows on the homepage |
 | `site_settings` | `key` PK, `value` | `contact_email`, `campus` |
+| `rewards` | `slug` unique, `title`, `description`, `cost` (>0), `stock` (NULL = unlimited, ≥0), `per_user_limit` (NULL = none), `image_url`, `icon`, `is_active`, `sort` | prizes; hidden until `is_active` |
+| `redemptions` | `user_id`, `reward_id` (RESTRICT), `reward_title` + `cost` (snapshots), `status` (`pending`/`approved`/`fulfilled`/`rejected`/`cancelled`), `user_note`, `admin_note`, `decided_by_id`, `decided_at`, `fulfilled_at` | index (`user_id`, `status`), (`reward_id`, `status`). Redeeming locks the member and reward rows so coins and stock can't be double-spent |
+
+Coin balances aren't stored either: available coins = SUM(`points_entries`) − pending − approved/fulfilled `redemptions`. Spending never touches the points ledger, so leaderboards stay a record of what was earned.
 
 “Leaderboards” are not stored separately: they are aggregate queries over `points_entries`, which keeps them always consistent with the score history.
 

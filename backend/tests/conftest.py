@@ -30,7 +30,7 @@ def engine():
     Base.metadata.drop_all(eng)
     if eng.dialect.name == "postgresql":
         with eng.begin() as c:
-            c.execute(text("DROP TYPE IF EXISTS user_role, activity_kind, submission_status CASCADE"))
+            c.execute(text("DROP TYPE IF EXISTS user_role, activity_kind, submission_status, redemption_status CASCADE"))
     Base.metadata.create_all(eng)
     yield eng
     Base.metadata.drop_all(eng)
