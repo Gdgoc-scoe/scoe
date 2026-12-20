@@ -5,6 +5,9 @@ from datetime import timedelta
 
 os.environ.setdefault("ENVIRONMENT", "test")
 os.environ.setdefault("MEDIA_ROOT", tempfile.mkdtemp(prefix="gdg-media-"))
+# Tests must not pick up OAuth credentials from a developer's local backend/.env
+for _k in ("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET"):
+    os.environ[_k] = ""
 
 import pytest
 from fastapi.testclient import TestClient

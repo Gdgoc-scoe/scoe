@@ -45,6 +45,33 @@ def test_login_rate_limited(client):
     assert r.status_code == 429
 
 
+def test_shared_network_can_still_sign_in_many_accounts(client):
+    """A campus shares one public IP: other accounts aren't blocked by one account's attempts."""
+    for _ in range(11):
+        client.post("/api/auth/login", json={"email": "who@example.com", "password": "nopenope1"})
+    register(client, "asha")
+    client.post("/api/auth/logout", headers={"X-GDG-Client": "web"})
+    for i in range(30):  # 30 different people from the same IP
+        r = client.post("/api/auth/login", json={"email": f"user{i}@example.com", "password": "nopenope1"})
+        assert r.status_code == 401
+    r = client.post("/api/auth/login", json={"email": "asha@example.com", "password": "secret123!"})
+    assert r.status_code == 200
+
+
+def test_client_ip_reads_forwarded_for_from_the_right(monkeypatch):
+    from types import SimpleNamespace
+    from app.core import ratelimit
+    from app.core.config import get_settings
+    s = get_settings()
+    monkeypatch.setattr(s, "trust_proxy_headers", True)
+    req = SimpleNamespace(headers={"x-forwarded-for": "6.6.6.6, 203.0.113.9"}, client=SimpleNamespace(host="10.0.0.2"))
+    assert ratelimit.client_ip(req) == "203.0.113.9"  # the forged left-most entry is ignored
+    monkeypatch.setattr(s, "trusted_proxy_hops", 2)
+    assert ratelimit.client_ip(req) == "6.6.6.6"
+    monkeypatch.setattr(s, "trust_proxy_headers", False)
+    assert ratelimit.client_ip(req) == "10.0.0.2"
+
+
 def test_password_change_signs_out_other_sessions(client, app_):
     register(client, "asha")
     other = make_client(app_)

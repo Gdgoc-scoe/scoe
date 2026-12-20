@@ -1,7 +1,10 @@
+import os
 import secrets
 from datetime import timedelta
 from uuid import UUID
 
+import anyio
+import anyio.to_thread
 import bcrypt
 import jwt
 
@@ -24,6 +27,26 @@ def verify_password(password: str, hashed: str | None) -> bool:
         return bcrypt.checkpw(password.encode("utf-8"), hashed.encode("ascii"))
     except ValueError:
         return False
+
+
+_hash_slots: anyio.CapacityLimiter | None = None
+
+
+def _slots() -> anyio.CapacityLimiter:
+    """bcrypt is deliberately slow (~0.3 s of CPU). Run it in a small pool sized to the CPU so a rush
+    of sign-ins queues here instead of tying up the threads (and DB connections) other pages need."""
+    global _hash_slots
+    if _hash_slots is None:
+        _hash_slots = anyio.CapacityLimiter(max(1, os.cpu_count() or 1))
+    return _hash_slots
+
+
+async def check_password(password: str, hashed: str | None) -> bool:
+    return await anyio.to_thread.run_sync(verify_password, password, hashed, limiter=_slots())
+
+
+async def make_password_hash(password: str) -> str:
+    return await anyio.to_thread.run_sync(hash_password, password, limiter=_slots())
 
 
 def create_session_token(user_id: UUID, session_version: int) -> str:

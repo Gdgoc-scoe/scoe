@@ -16,16 +16,32 @@ def normalise_email(email: str) -> str:
     return email.strip().lower()
 
 
-def register(db: Session, data: RegisterIn) -> User:
+def register(db: Session, data: RegisterIn, password_hash: str | None = None) -> User:
     email = normalise_email(data.email)
     if db.scalar(select(User).where(User.email == email)):
         raise conflict("email_taken", "An account with this email already exists")
     if db.scalar(select(User).where(User.username == data.username)):
         raise conflict("username_taken", "That username is taken")
-    user = User(email=email, username=data.username, name=data.name.strip(), password_hash=hash_password(data.password))
+    user = User(email=email, username=data.username, name=data.name.strip(), password_hash=password_hash or hash_password(data.password))
     db.add(user)
     db.commit()
     db.refresh(user)
+    return user
+
+
+def find_for_login(db: Session, email: str) -> User | None:
+    """Look the account up, then end the transaction so the DB connection goes back to the pool
+    before the (slow) password check. expire_on_commit=False keeps the loaded fields usable."""
+    user = db.scalar(select(User).where(User.email == normalise_email(email)))
+    db.commit()
+    return user
+
+
+def finish_login(user: User | None, password_ok: bool) -> User:
+    if not password_ok or not user:
+        raise AppError(401, "invalid_credentials", "Incorrect email or password")
+    if not user.is_active:
+        raise AppError(403, "account_disabled", "This account has been disabled")
     return user
 
 

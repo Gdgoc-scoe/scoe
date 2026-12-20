@@ -4,6 +4,7 @@ from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import TimeoutError as SATimeoutError
 
 log = logging.getLogger("app.errors")
 
@@ -56,6 +57,12 @@ def register_error_handlers(app: FastAPI) -> None:
     async def _integrity(_: Request, exc: IntegrityError) -> JSONResponse:
         log.warning("integrity error: %s", exc.orig)
         return JSONResponse(status_code=409, content=_body("conflict", "That conflicts with existing data"))
+
+    @app.exception_handler(SATimeoutError)
+    async def _busy(_: Request, exc: SATimeoutError) -> JSONResponse:
+        # Every DB connection is busy: tell the client to retry instead of a generic 500.
+        log.warning("database pool exhausted: %s", exc)
+        return JSONResponse(status_code=503, headers={"Retry-After": "3"}, content=_body("busy", "The site is very busy right now — please try again in a moment."))
 
     @app.exception_handler(Exception)
     async def _unhandled(_: Request, exc: Exception) -> JSONResponse:

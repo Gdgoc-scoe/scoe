@@ -3,7 +3,7 @@ from sqlalchemy import select
 
 from app.core.deps import DB, CurrentUser
 from app.core.errors import bad_request, conflict, not_found
-from app.core.ratelimit import auth_rate_limit
+from app.core.ratelimit import account_rate_limit, auth_rate_limit
 from app.core.security import hash_password, verify_password
 from app.models.user import User
 from app.schemas.leaderboard import ProfileStats
@@ -30,6 +30,7 @@ def update_me(data: ProfileUpdate, user: CurrentUser, db: DB) -> UserMe:
 
 @router.post("/me/password", response_model=UserMe, dependencies=[Depends(auth_rate_limit)])
 def change_password(data: PasswordChange, response: Response, user: CurrentUser, db: DB) -> UserMe:
+    account_rate_limit("password", str(user.id))
     if user.password_hash and not verify_password(data.current_password or "", user.password_hash):
         raise bad_request("wrong_password", "Your current password is incorrect")
     if len(data.new_password.encode()) > 72:

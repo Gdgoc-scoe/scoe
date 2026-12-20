@@ -2,13 +2,14 @@ from typing import Annotated
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import RedirectResponse
 
 from app.core.config import get_settings
 from app.core.deps import DB, CurrentUser, OptionalUser
 from app.core.errors import AppError
-from app.core.ratelimit import auth_rate_limit
-from app.core.security import random_token, read_state, sign_state
+from app.core.ratelimit import account_rate_limit, auth_rate_limit
+from app.core.security import check_password, make_password_hash, random_token, read_state, sign_state
 from app.schemas.common import Message
 from app.schemas.user import AuthProviders, LoginIn, RegisterIn, UserMe
 from app.services import auth_service, oauth
@@ -25,17 +26,22 @@ def providers() -> AuthProviders:
 
 
 @router.post("/register", response_model=UserMe, status_code=201, dependencies=[Depends(auth_rate_limit)])
-def register(data: RegisterIn, response: Response, db: DB) -> UserMe:
-    user = auth_service.register(db, data)
+async def register(data: RegisterIn, response: Response, db: DB) -> UserMe:
+    account_rate_limit("register", data.email)
+    hashed = await make_password_hash(data.password)  # slow, and off the DB connection
+    user = await run_in_threadpool(auth_service.register, db, data, hashed)
     auth_service.set_session_cookie(response, user)
-    return auth_service.to_me(user)
+    return await run_in_threadpool(auth_service.to_me, user)
 
 
 @router.post("/login", response_model=UserMe, dependencies=[Depends(auth_rate_limit)])
-def login(data: LoginIn, response: Response, db: DB) -> UserMe:
-    user = auth_service.authenticate(db, data.email, data.password)
+async def login(data: LoginIn, response: Response, db: DB) -> UserMe:
+    account_rate_limit("login", data.email)
+    user = await run_in_threadpool(auth_service.find_for_login, db, data.email)
+    ok = await check_password(data.password, user.password_hash if user else None)
+    user = auth_service.finish_login(user, ok)
     auth_service.set_session_cookie(response, user)
-    return auth_service.to_me(user)
+    return await run_in_threadpool(auth_service.to_me, user)
 
 
 @router.post("/logout", response_model=Message)

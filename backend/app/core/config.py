@@ -1,3 +1,4 @@
+import logging
 from functools import lru_cache
 from typing import Annotated, Literal
 
@@ -43,9 +44,18 @@ class Settings(BaseSettings):
     max_upload_mb: int = 5
 
     # Abuse protection
-    auth_rate_limit_per_minute: int = 10
-    # Only trust X-Forwarded-For when the API sits behind your own reverse proxy.
+    auth_rate_limit_per_minute: int = 10  # per account (e.g. sign-in attempts for one email)
+    auth_ip_limit_per_minute: int = 300  # per IP — generous, since a campus can share one public IP
+    # Only trust X-Forwarded-For when the API sits behind your own reverse proxy;
+    # TRUSTED_PROXY_HOPS = number of proxies in front of the API (read from the right).
     trust_proxy_headers: bool = False
+    trusted_proxy_hops: int = Field(default=1, ge=1, le=5)
+
+    # Database connection pool (per API worker). Keep workers × (pool + overflow) under your
+    # database's connection limit (e.g. Supabase/Neon free tiers allow ~60 direct connections).
+    db_pool_size: int = Field(default=10, ge=1)
+    db_max_overflow: int = Field(default=10, ge=0)
+    db_pool_timeout: int = Field(default=10, ge=1)
 
     @field_validator("cors_origins", mode="before")
     @classmethod
@@ -72,4 +82,6 @@ def get_settings() -> Settings:
     s = Settings()
     if s.environment == "production" and s.secret_key.startswith("dev-only"):
         raise RuntimeError("SECRET_KEY must be set to a strong random value in production")
+    if s.environment == "production" and not s.cookie_secure:
+        logging.getLogger("app").warning("COOKIE_SECURE is off in production — sessions are sent over plain HTTP. Serve over HTTPS and set COOKIE_SECURE=true.")
     return s
