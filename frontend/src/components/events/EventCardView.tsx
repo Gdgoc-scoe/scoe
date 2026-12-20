@@ -29,13 +29,13 @@ export function EventCardView({ e, index = 0 }: { e: EventCard; index?: number }
   const st = STATUS_BADGE[e.status]
   return (
     <article className="group relative flex flex-col h-full rounded-[18px] border-[1.5px] border-line bg-surface overflow-hidden shadow-[0_1px_3px_#0000000a] hover:-translate-y-1 hover:border-[#cbd5e1] dark:hover:border-neutral-600 hover:shadow-[0_12px_28px_-4px_#00000014] transition-all duration-300">
-      <div className="relative h-[190px] flex flex-col items-center justify-center bg-white dark:bg-neutral-900 overflow-hidden">
+      <div className="relative aspect-[3/1] flex flex-col items-center justify-center bg-white dark:bg-neutral-900 overflow-hidden">
         <div className="absolute top-2.5 left-2.5 right-2.5 z-10 flex items-center justify-between gap-2">
           <span className={cn('px-2.5 py-0.5 rounded-full bg-white/95 dark:bg-neutral-800 text-[11px] font-bold shadow-[0_2px_6px_#0000001f]', st.cls)}>{st.text}</span>
           {e.is_tentative && <span className="px-2.5 py-0.5 rounded-full bg-[#fef7e0] dark:bg-[#43360f] text-[#b06000] dark:text-[#fdd663] text-[11px] font-bold">Proposed date</span>}
         </div>
         {banner ? (
-          <img src={banner} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+          <img src={banner} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-contain" />
         ) : (
           <div className="transition-transform duration-300 group-hover:scale-105 flex flex-col items-center">
             <Pinwheel />
