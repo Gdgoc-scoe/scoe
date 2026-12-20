@@ -1,0 +1,71 @@
+.orbit-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  background: #f8f5ef;
+  color: #202124;
+  will-change: transform;
+}
+.dark .orbit-splash {
+  background: #0b0c0e;
+  color: #f1eee7;
+}
+.orbit-atmosphere {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse at 40% 48%, #e8f0fe 0%, transparent 38%),
+    radial-gradient(ellipse at 62% 52%, #e6f4ea 0%, transparent 36%),
+    radial-gradient(ellipse at 52% 64%, #fef7e0 0%, transparent 30%);
+}
+.dark .orbit-atmosphere {
+  background:
+    radial-gradient(ellipse at 40% 48%, #1d3155 0%, transparent 38%),
+    radial-gradient(ellipse at 62% 52%, #183c28 0%, transparent 36%),
+    radial-gradient(ellipse at 52% 64%, #403218 0%, transparent 30%);
+}
+.orbit-lockup {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+.orbit-mark-wrap {
+  width: clamp(220px, 38vw, 460px);
+  aspect-ratio: 160 / 90;
+  transform-origin: center;
+}
+.orbit-mark-wrap svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.orbit-trail { fill: none; stroke-width: 1.1; stroke-linecap: round; opacity: 0; }
+.orbit-arm { stroke-width: 13.6; stroke-linecap: round; opacity: 0; }
+.orbit-word {
+  display: flex;
+  justify-content: center;
+  gap: 0.015em;
+  margin-top: clamp(4px, 1vw, 14px);
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: clamp(24px, 4vw, 56px);
+  font-weight: 600;
+  letter-spacing: -0.065em;
+  line-height: 1.12;
+  white-space: nowrap;
+}
+.orbit-word span { display: inline-block; opacity: 0; }
+.orbit-rule {
+  width: clamp(110px, 19vw, 240px);
+  height: 4px;
+  margin-top: 15px;
+  border-radius: 9px;
+  background: linear-gradient(90deg, #4285f4 25%, #ea4335 25% 50%, #fbbc04 50% 75%, #34a853 75%);
+  opacity: 0;
+}
+@media (max-height: 520px) {
+  .orbit-mark-wrap { width: min(32vw, 210px); }
+  .orbit-word { font-size: clamp(22px, 4vw, 44px); }
+}

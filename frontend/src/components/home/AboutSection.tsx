@@ -1,7 +1,8 @@
 import { useNavigate } from 'react-router-dom'
-import { BookOpen, CodeXml, Rocket, Users } from 'lucide-react'
+import { BookOpen, CodeXml, Eye, Rocket, Users } from 'lucide-react'
 import { activities, chapter, mission } from '../../data/site'
 import { cn } from '../../lib/cn'
+import './MissionSection.css'
 
 function Brace({ side }: { side: 'left' | 'right' }) {
   return (
@@ -60,23 +61,6 @@ const CARD_STYLE = {
 } as const
 
 const MISSION_COLORS = ['#ea4335', '#fbbc05', '#34a853', '#4285f4', '#94a3b8']
-
-function Pills({ size = 'lg' }: { size?: 'lg' | 'sm' }) {
-  const bar = size === 'lg' ? 'w-7 sm:w-10 h-3.5 sm:h-5 shadow-sm' : 'w-5 h-2.5'
-  const gap = size === 'lg' ? 'gap-1 sm:gap-1.5' : 'gap-0.5'
-  return (
-    <div className={cn('flex items-center', size === 'lg' ? 'gap-1.5 sm:gap-2' : 'gap-1 scale-75')}>
-      <div className={cn('flex flex-col items-end -rotate-12', gap)}>
-        <div className={cn(bar, 'rounded-full bg-[#ea4335]')} />
-        <div className={cn(bar, 'rounded-full bg-[#4285f4]')} />
-      </div>
-      <div className={cn('flex flex-col items-start rotate-12', gap)}>
-        <div className={cn(bar, 'rounded-full bg-[#34a853]')} />
-        <div className={cn(bar, 'rounded-full bg-[#fbbc05]')} />
-      </div>
-    </div>
-  )
-}
 
 export function AboutSection() {
   const navigate = useNavigate()
@@ -159,56 +143,54 @@ export function AboutSection() {
         </div>
       </div>
 
-      {/* Vision band */}
-      <div id="vision" className="reveal-scale w-full border-t border-b border-black dark:border-neutral-700 bg-white dark:bg-[#0b0c0e] py-6 md:py-0 select-none overflow-hidden">
-        <div className="w-full md:h-[220px] lg:h-[250px] flex flex-col md:flex-row items-center justify-center md:justify-between relative px-4 sm:px-6 lg:px-8 gap-4 md:gap-0">
-          <div className="md:hidden inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-black dark:border-neutral-600 bg-neutral-50 dark:bg-neutral-900 shadow-xs">
-            <Pills size="sm" />
-            <span className="text-sm font-bold text-neutral-900 dark:text-white tracking-tight uppercase">Vision</span>
+      {/* Vision */}
+      <div id="vision" className="reveal-scale w-full px-4 sm:px-6 lg:px-8">
+        <div className="relative overflow-hidden rounded-3xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900/60 px-6 py-7 sm:px-9 sm:py-9">
+          <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 flex">
+            <span className="flex-1 bg-[#4285f4]" />
+            <span className="flex-1 bg-[#ea4335]" />
+            <span className="flex-1 bg-[#fbbc05]" />
+            <span className="flex-1 bg-[#34a853]" />
           </div>
-          <div className="hidden md:flex h-full aspect-square rounded-full border border-black dark:border-neutral-600 bg-white dark:bg-[#0b0c0e] items-center justify-center shrink-0">
-            <Pills />
-          </div>
-          <div className="flex-1 px-2 sm:px-6 md:px-8 lg:px-14 flex flex-col items-center justify-center text-center gap-2">
-            <p className="text-sm sm:text-base md:text-lg lg:text-[22px] text-neutral-900 dark:text-white leading-snug font-bold max-w-3xl tracking-tight">{chapter.vision}</p>
-            <p className="text-xs sm:text-sm md:text-base text-neutral-700 dark:text-neutral-300 leading-relaxed max-w-3xl">
-              A home for every SCOE student who wants to learn, build and connect with Google technologies — open to every branch and every year, and free for every attendee.
-            </p>
-          </div>
-          <div className="hidden md:flex h-full aspect-square rounded-full border border-black dark:border-neutral-600 bg-white dark:bg-[#0b0c0e] items-center justify-center shrink-0">
-            <span className="text-xl md:text-2xl lg:text-3xl font-bold text-neutral-900 dark:text-white tracking-tight">Vision</span>
+          <div className="flex flex-col md:flex-row md:items-center gap-4 md:gap-10">
+            <div className="inline-flex self-start md:self-center items-center gap-2 rounded-full bg-neutral-100 dark:bg-neutral-800 px-3 py-1.5 shrink-0">
+              <Eye size={17} strokeWidth={2} className="text-[#1a73e8] dark:text-[#8ab4f8]" aria-hidden="true" />
+              <span className="text-sm font-bold text-neutral-800 dark:text-neutral-100">Vision</span>
+            </div>
+            <div className="max-w-3xl">
+              <h3 className="text-xl sm:text-2xl font-bold tracking-tight leading-snug text-neutral-950 dark:text-white">{chapter.vision}</h3>
+              <p className="mt-2 text-sm sm:text-base leading-relaxed text-neutral-600 dark:text-neutral-400">
+                A home for every SCOE student who wants to learn, build and connect with Google technologies — open to every branch and every year, and free for every attendee.
+              </p>
+            </div>
           </div>
         </div>
       </div>
 
       {/* Mission */}
-      <div id="mission" className="w-full px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-start justify-between gap-6 md:gap-10 lg:gap-14 pt-2">
-        <div className="reveal-left w-full md:w-auto md:min-w-[220px] lg:min-w-[260px] shrink-0">
+      <div id="mission" className="mission-section w-full px-4 sm:px-6 lg:px-8 grid gap-6 md:grid-cols-[minmax(150px,1fr)_minmax(0,3fr)] lg:gap-12">
+        <div className="mission-intro reveal-left">
           <h3 className="section-heading-accent text-3xl sm:text-4xl font-black text-neutral-950 dark:text-white tracking-tight">Mission</h3>
-          <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400 font-semibold tracking-wide">This chapter aims to be:</p>
+          <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">This chapter aims to be:</p>
+          <div className="mission-mark" aria-hidden="true"><span /><span /><span /><span /><span /></div>
         </div>
-        <ol className="flex-1 w-full flex flex-col gap-3.5">
+        <ol className="mission-list">
           {mission.map((m, i) => {
             const [head, ...rest] = m.split(' — ')
+            const color = MISSION_COLORS[i] ?? '#94a3b8'
             return (
               <li
                 key={i}
-                className={`reveal stagger-${i + 1} w-full border-2 border-neutral-900 dark:border-neutral-600 rounded-2xl sm:rounded-full py-2.5 px-3.5 sm:px-4 flex items-center gap-3.5 sm:gap-4 bg-white dark:bg-neutral-900/60 shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-0.5`}
+                className="mission-row grid grid-cols-[3rem_minmax(0,1fr)] lg:grid-cols-[3rem_8rem_minmax(0,1fr)] gap-x-3 gap-y-1 items-baseline py-5 sm:py-6"
               >
-                <div
-                  className="w-10 h-10 sm:w-11 sm:h-11 rounded-full text-white font-extrabold text-sm sm:text-base flex items-center justify-center shrink-0 shadow-sm transition-transform duration-300 hover:scale-110"
-                  style={{ backgroundColor: MISSION_COLORS[i] }}
-                >
-                  {i + 1}
-                </div>
-                <p className="text-xs sm:text-sm md:text-base text-neutral-800 dark:text-neutral-200 font-medium pr-4 leading-snug">
-                  {rest.length ? (
-                    <>
-                      <span className="font-bold">{head}</span> — {rest.join(' — ')}
-                    </>
-                  ) : (
-                    m
-                  )}
+                <span aria-hidden="true" className="mission-number text-xl sm:text-2xl font-bold tabular-nums" style={{ color }}>
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <p className="text-lg sm:text-xl font-bold text-neutral-950 dark:text-white tracking-tight">
+                  {rest.length ? head : 'Free events'}
+                </p>
+                <p className="col-start-2 lg:col-start-auto text-sm sm:text-base leading-relaxed text-neutral-600 dark:text-neutral-400">
+                  {rest.length ? rest.join(' — ') : m}
                 </p>
               </li>
             )

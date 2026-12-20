@@ -9,6 +9,10 @@ export default defineConfig(({ mode }) => {
   const target = env.API_PROXY_TARGET || 'http://127.0.0.1:8000'
   return {
     plugins: [react(), tailwindcss()],
+    resolve: {
+      // "@/..." points at src/ (used by shadcn / React Bits Pro components)
+      alias: { '@': '/src' },
+    },
     server: {
       proxy: {
         '/api': { target, changeOrigin: false },

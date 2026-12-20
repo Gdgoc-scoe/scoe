@@ -1,118 +1,131 @@
 import { ArrowUpRight } from 'lucide-react'
-import type { SocialLink } from '../../lib/types'
+import type { Platform, SocialLink } from '../../lib/types'
 import { PLATFORM_STYLE, SocialIcon } from '../icons/SocialIcon'
-import { cn } from '../../lib/cn'
+import './SocialSection.css'
 
-interface Channel {
-  name: string
-  handle: string
-  href: string
-  platform: SocialLink['platform']
-  line1: string
+/*
+ * "Stay connected" — layout and styling from Mansi's design (orbit diagram + two tilted
+ * scrolling bands). Data comes from the admin-managed social links, so nothing here is
+ * hard-coded: the first four links sit on the orbit, every link appears in the bands.
+ */
+
+const BRAND: Record<Platform, string> = {
+  whatsapp: '#25a85b',
+  linkedin: '#1685ba',
+  instagram: '#dc4978',
+  discord: '#6975ed',
+  github: 'currentColor',
+  x: 'currentColor',
+  youtube: '#ff0000',
+  email: '#1a73e8',
 }
 
-function Phone({ tilt }: { tilt: 'left' | 'right' }) {
-  const rows = [
-    { label: 'WA', bg: 'bg-[#25D366]', a: 'w-3/4 bg-neutral-200 dark:bg-neutral-700', b: 'w-1/2' },
-    { label: 'in', bg: 'bg-[#0077b5]', a: 'w-2/3 bg-blue-100 dark:bg-[#1f3354]', b: 'w-1/3' },
-    { label: 'IG', bg: 'bg-linear-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888]', a: 'w-4/5 bg-neutral-200 dark:bg-neutral-700', b: 'w-2/5' },
-  ]
+// Orbit slots (percent of the diagram box): top-left, top-right, bottom-left, bottom-right.
+const SLOTS = [
+  { x: 18, y: 20 },
+  { x: 82, y: 20 },
+  { x: 18, y: 78 },
+  { x: 82, y: 78 },
+]
+
+function SocialTrack({ links, reverse = false }: { links: SocialLink[]; reverse?: boolean }) {
+  const ordered = reverse ? [...links].reverse() : links
+  // Enough copies to overflow wide screens; the motion strip is doubled for a seamless loop.
+  const repeat = Math.max(3, Math.ceil(12 / links.length))
   return (
-    <div className="hidden sm:flex items-center justify-center shrink-0" aria-hidden="true">
-      <div
-        className={cn(
-          'relative w-28 sm:w-36 md:w-44 h-48 sm:h-60 md:h-72 bg-white dark:bg-neutral-900 rounded-[28px] sm:rounded-[36px] border-[2.5px] sm:border-[3px] border-neutral-900 dark:border-neutral-500 p-2 sm:p-2.5 shadow-[4px_8px_20px_rgba(0,0,0,0.08)] transition-transform duration-500 hover:rotate-0',
-          tilt === 'left' ? '-rotate-12' : 'rotate-12',
-        )}
-      >
-        <div className="w-8 sm:w-12 h-1 bg-neutral-300 dark:bg-neutral-600 rounded-full mx-auto mb-2" />
-        <div className="w-full h-[calc(100%-1.2rem)] bg-neutral-50/80 dark:bg-neutral-800/60 rounded-[20px] sm:rounded-[26px] p-2 flex flex-col gap-2 overflow-hidden border border-neutral-200/60 dark:border-neutral-700">
-          {rows.map((r) => (
-            <div key={r.label} className="w-full bg-white dark:bg-neutral-900 rounded-xl p-1.5 border border-neutral-200/70 dark:border-neutral-700 shadow-xs flex items-center gap-2">
-              <div className={cn('w-7 h-7 sm:w-9 sm:h-9 rounded-lg shrink-0 flex items-center justify-center text-white text-[10px] font-bold', r.bg)}>{r.label}</div>
-              <div className="flex-1 flex flex-col gap-1">
-                <div className={cn('h-2 rounded-full', r.a)} />
-                <div className={cn('h-1.5 rounded-full bg-neutral-100 dark:bg-neutral-800', r.b)} />
-              </div>
-            </div>
-          ))}
-        </div>
+    <div className={reverse ? 'social-track social-track-up' : 'social-track social-track-down'}>
+      <div className="social-track-motion">
+        {[0, 1].map((half) => (
+          <div className="social-track-half" key={half} aria-hidden={half > 0 || reverse ? true : undefined}>
+            {Array.from({ length: repeat }).flatMap((_, r) =>
+              ordered.map((l) => (
+                <a
+                  key={`${r}-${l.id}`}
+                  href={l.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  tabIndex={half > 0 || reverse || r > 0 ? -1 : undefined}
+                  aria-hidden={r > 0 ? true : undefined}
+                  className="social-track-link"
+                >
+                  <SocialIcon platform={l.platform} className="h-4 w-4 shrink-0" style={{ color: BRAND[l.platform] }} />
+                  <span>{l.handle}</span>
+                </a>
+              )),
+            )}
+          </div>
+        ))}
       </div>
     </div>
   )
 }
 
-function ChannelCard({ c }: { c: Channel }) {
-  const st = PLATFORM_STYLE[c.platform]
-  return (
-    <a
-      href={c.href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={cn(
-        'group w-[240px] sm:w-[270px] shrink-0 bg-white dark:bg-neutral-900/70 border border-neutral-200/90 dark:border-neutral-800 rounded-2xl p-3.5 sm:p-4 shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col justify-between hover:-translate-y-1 select-none',
-        st.hover,
-      )}
-    >
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className={cn('w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 shadow-xs transition-transform duration-300 group-hover:scale-110 text-white', st.bg)}>
-            <SocialIcon platform={c.platform} className="w-4 h-4 sm:w-5 sm:h-5" />
-          </div>
-          <div className="flex flex-col text-left">
-            <span className="text-xs sm:text-[13px] font-bold text-neutral-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-[#8ab4f8] transition-colors leading-tight">{c.name}</span>
-            <span className="text-[11px] sm:text-xs text-neutral-500 dark:text-neutral-400 font-medium">{c.handle}</span>
-          </div>
-        </div>
-        <ArrowUpRight className="w-3.5 h-3.5 text-neutral-400 group-hover:text-neutral-700 dark:group-hover:text-neutral-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
-      </div>
-      <p className="mt-2.5 text-[11px] sm:text-xs text-neutral-500 dark:text-neutral-400 text-left line-clamp-1">{c.line1}</p>
-    </a>
-  )
-}
-
 export function SocialSection({ links }: { links: SocialLink[] }) {
   if (!links.length) return null
-  const channels: Channel[] = links.map((l) => ({
-    name: 'GDGoC SCOE',
-    handle: l.handle,
-    href: l.url,
-    platform: l.platform,
-    line1: l.description || `Follow us on ${PLATFORM_STYLE[l.platform].label}.`,
-  }))
-  // Enough copies to overflow wide screens; doubled for the seamless -50% marquee loop.
-  const reps = Math.max(2, Math.ceil(8 / channels.length))
-  const rowA = Array.from({ length: reps }, () => channels).flat()
-  const rowB = Array.from({ length: reps }, () => [...channels.slice(1), channels[0]!]).flat()
+  const orbit = links.slice(0, 4)
   return (
-    <section id="social" className="reveal w-full bg-white dark:bg-[#0b0c0e] py-10 sm:py-14 select-none overflow-hidden border-t border-neutral-100 dark:border-neutral-800 scroll-mt-4">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-4 md:gap-8 mb-8 sm:mb-10">
-        <Phone tilt="left" />
-        <div className="flex-1 text-center max-w-xl mx-auto">
-          <h2 className="section-heading-accent text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight font-google leading-tight text-neutral-900 dark:text-white">
-            You can follow us on <span className="text-[#1a73e8] dark:text-[#8ab4f8]">social media</span>
+    <section
+      id="social"
+      className="social-community reveal relative w-full overflow-hidden scroll-mt-4 border-t border-neutral-200 dark:border-neutral-800 pt-12 pb-4 sm:pt-16 sm:pb-6 select-none"
+    >
+      <div className="mx-auto grid max-w-6xl items-center gap-8 px-5 sm:px-8 md:grid-cols-[1fr_1fr] lg:gap-16">
+        <div className="max-w-lg">
+          <p className="social-eyebrow text-xs font-bold uppercase tracking-[0.14em] text-neutral-500 dark:text-neutral-400">Community channels</p>
+          <h2 className="mt-3 text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight font-google text-neutral-950 dark:text-white">
+            Stay connected with GDGoC SCOE
           </h2>
-          <p className="mt-3 text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
-            Stay connected with GDGoC SCOE! Join the community for event announcements, resources and everything happening in the chapter — it’s the fastest way to hear about what’s next.
+          <p className="mt-4 text-sm sm:text-base leading-relaxed text-neutral-600 dark:text-neutral-400">
+            Find event announcements, share ideas and connect with fellow students across our social channels.
           </p>
         </div>
-        <Phone tilt="right" />
+        <div className="relative mx-auto w-full max-w-[500px] aspect-[8/5]">
+          <svg viewBox="0 0 480 300" className="absolute inset-0 h-full w-full" fill="none" aria-hidden="true">
+            <g stroke="currentColor" className="social-orbit-lines text-neutral-300 dark:text-neutral-700" strokeWidth="1.3">
+              <ellipse cx="240" cy="150" rx="163" ry="92" transform="rotate(-18 240 150)" />
+              <ellipse cx="240" cy="150" rx="163" ry="92" transform="rotate(18 240 150)" />
+              <circle cx="240" cy="150" r="68" strokeDasharray="3 6" />
+              <path d="M86 60 240 150 394 60 M86 234 240 150 394 234" />
+            </g>
+            <circle cx="240" cy="150" r="51" className="fill-white dark:fill-neutral-900" />
+            <g strokeWidth="4" strokeLinecap="round" transform="rotate(-88 240 150)">
+              {['#4285f4', '#ea4335', '#fbbc05', '#34a853'].map((color, i) => (
+                <circle key={color} cx="240" cy="150" r="49" stroke={color} strokeDasharray="67 241" transform={`rotate(${i * 90} 240 150)`} />
+              ))}
+            </g>
+            <g className="fill-neutral-900 dark:fill-white" textAnchor="middle" fontWeight="800">
+              <text x="240" y="148" fontSize="17">GDGoC</text>
+              <text x="240" y="166" fontSize="14">SCOE</text>
+            </g>
+          </svg>
+          {orbit.map((l, i) => {
+            const label = PLATFORM_STYLE[l.platform].label
+            return (
+              <a
+                key={l.id}
+                href={l.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${label} — ${l.handle}`}
+                className="group absolute flex flex-col items-center gap-1.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4"
+                style={{ left: `${SLOTS[i].x}%`, top: `${SLOTS[i].y}%`, transform: 'translate(-50%, -23px)' }}
+              >
+                <span
+                  className="grid h-[46px] w-[46px] place-items-center rounded-full border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 shadow-sm transition-transform group-hover:scale-110 text-neutral-900 dark:text-white"
+                  style={{ color: BRAND[l.platform] === 'currentColor' ? undefined : BRAND[l.platform] }}
+                >
+                  <SocialIcon platform={l.platform} className="h-5 w-5" />
+                </span>
+                <span className="flex items-center gap-0.5 text-xs font-bold text-neutral-700 dark:text-neutral-200">
+                  {label} <ArrowUpRight size={11} aria-hidden="true" />
+                </span>
+              </a>
+            )
+          })}
+        </div>
       </div>
-      <div className="w-full flex flex-col gap-3 overflow-hidden py-1">
-        <div className="flex overflow-hidden mask-horizontal">
-          <div className="animate-marquee gap-3 sm:gap-4 shrink-0 pr-3 sm:pr-4">
-            {[...rowA, ...rowA].map((c, i) => (
-              <ChannelCard key={i} c={c} />
-            ))}
-          </div>
-        </div>
-        <div className="flex overflow-hidden mask-horizontal">
-          <div className="animate-marquee-reverse gap-3 sm:gap-4 shrink-0 pr-3 sm:pr-4">
-            {[...rowB, ...rowB].map((c, i) => (
-              <ChannelCard key={i} c={c} />
-            ))}
-          </div>
-        </div>
+      <div className="social-tracks">
+        <SocialTrack links={links} />
+        <SocialTrack links={links} reverse />
       </div>
     </section>
   )

@@ -5,6 +5,7 @@ import { chapter } from '../../data/site'
 import type { ReactNode } from 'react'
 import type { Announcement } from '../../lib/types'
 import { scrollToId } from '../../lib/hooks'
+import { InkHalo } from '../effects/InkHalo'
 
 const GOOGLE = [
   ['G', '#4285f4'],
@@ -139,7 +140,7 @@ function AnnouncementTag({ href, className, children }: { href: string | null; c
 export function Hero({ announcement }: { announcement?: Announcement | null }) {
   return (
     <div id="home" className="w-full flex justify-center">
-      <section className="relative w-full sm:min-h-[min(calc(100vh-7rem),780px)] flex flex-col items-center justify-start sm:justify-center px-4 sm:px-6 lg:px-8 pt-20 sm:pt-10 pb-10 sm:pb-16 select-none overflow-hidden bg-white dark:bg-[#0b0c0e]">
+      <section className="relative w-full sm:min-h-[min(calc(100vh-7rem),780px)] flex flex-col items-center justify-start sm:justify-center px-4 sm:px-6 lg:px-8 pt-20 sm:pt-10 pb-10 sm:pb-16 select-none overflow-hidden bg-page">
         {/* Mobile floating orbs */}
         <div className="md:hidden absolute inset-0 pointer-events-none select-none z-0 overflow-hidden" aria-hidden="true">
           <div className="mobile-orb-blue absolute top-12 left-5 w-7 h-7 rounded-full bg-[#4285f4] opacity-80 shadow-[0_4px_16px_rgba(66,133,244,0.35)]" />
@@ -147,17 +148,19 @@ export function Hero({ announcement }: { announcement?: Announcement | null }) {
           <div className="mobile-orb-yellow absolute bottom-24 left-6 w-6 h-6 rounded-full bg-[#fbbc05] opacity-90 shadow-[0_4px_14px_rgba(251,188,4,0.35)]" />
           <div className="mobile-orb-green absolute bottom-28 right-8 w-6 h-6 rounded-full bg-[#34a853] opacity-85 shadow-[0_4px_14px_rgba(52,168,83,0.35)]" />
         </div>
+        {/* Drifting colour glows + faint orbit ring (from Mansi's design) */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden z-0" aria-hidden="true">
+          <div className="hero-glow hero-glow-blue" />
+          <div className="hero-glow hero-glow-red" />
+          <div className="hero-glow hero-glow-yellow" />
+          <div className="hero-glow hero-glow-green" />
+          <div className="hero-orbit absolute left-1/2 top-[45%] h-[min(72vw,640px)] w-[min(72vw,640px)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#4285f4]/[0.12] dark:border-[#8ab4f8]/[0.15]" />
+        </div>
         <Constellation />
+        {/* Soft ink that blooms behind the cursor (idles on its own; off for reduced motion) */}
+        <InkHalo className="absolute inset-0 z-0" />
 
         <div className="relative w-full max-w-4xl mx-auto flex flex-col items-center z-10">
-          {/* Soft four-colour glow behind the wordmark */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl h-72 sm:h-96 pointer-events-none -z-10 select-none opacity-45 sm:opacity-100 dark:opacity-60" aria-hidden="true">
-            <div className="absolute -top-10 -left-10 w-52 sm:w-80 h-52 sm:h-80 rounded-full bg-[#4285f4]/10 sm:bg-[#4285f4]/20 blur-[65px] sm:blur-[80px] animate-pulse [animation-duration:6s]" />
-            <div className="absolute -top-8 -right-8 w-48 sm:w-72 h-48 sm:h-72 rounded-full bg-[#ea4335]/9 sm:bg-[#ea4335]/18 blur-[65px] sm:blur-[85px] animate-pulse [animation-duration:7s] [animation-delay:1s]" />
-            <div className="absolute -bottom-8 -right-6 w-48 sm:w-72 h-48 sm:h-72 rounded-full bg-[#fbbc05]/10 sm:bg-[#fbbc05]/22 blur-[60px] sm:blur-[75px] animate-pulse [animation-duration:8s] [animation-delay:2s]" />
-            <div className="absolute -bottom-10 -left-8 w-48 sm:w-72 h-48 sm:h-72 rounded-full bg-[#34a853]/10 sm:bg-[#34a853]/20 blur-[65px] sm:blur-[80px] animate-pulse [animation-duration:6.5s] [animation-delay:3s]" />
-          </div>
-
           <h1 className="w-full flex flex-col items-center text-center font-bold tracking-tight text-[#111111] dark:text-white leading-none space-y-2.5 sm:space-y-3.5 md:space-y-4 font-google">
             <span className="hero-entrance-1 flex items-center justify-center gap-2 sm:gap-3.5 md:gap-4 text-[2.75rem] max-[380px]:text-[2.2rem] sm:text-6xl md:text-7xl lg:text-[5.5rem] leading-none">
               <span className="tracking-tight inline-flex select-none">

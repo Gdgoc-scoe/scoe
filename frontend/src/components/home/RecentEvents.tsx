@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import type { EventCard } from '../../lib/types'
@@ -12,12 +12,59 @@ const CHIP = ['bg-[#1a73e8]', 'bg-[#ea4335]', 'bg-[#f29900]', 'bg-[#188038]']
 const ART: ActivityKey[] = ['learn', 'build', 'connect', 'lead']
 const INTERVAL = 5500
 
+/*
+ * Chapter photo highlights (from Mansi's design, src/website). Shown after any real past
+ * events from the API. These are posters/photos of past chapter activities: they carry no
+ * dates or details on purpose, so nothing is invented about them.
+ */
+interface Highlight {
+  key: string
+  label: string
+  render: () => ReactNode
+}
+const HIGHLIGHTS: Highlight[] = [
+  {
+    key: 'workshops',
+    label: 'Workshops & hands-on labs',
+    render: () => <img src="/images/highlights/workshops-hands-on-labs.webp" alt="Synthera — A New Era Begins: workshops and hands-on labs" className="absolute inset-0 h-full w-full object-contain bg-black" loading="lazy" decoding="async" />,
+  },
+  {
+    key: 'tech-catalyst',
+    label: 'Tech Catalyst',
+    render: () => <img src="/images/highlights/buildathon-tech-catalyst.webp" alt="Tech Catalyst winners: Team Unexpected Output, Team APE_CODE and Team Envato" className="absolute inset-0 h-full w-full object-contain bg-[#ffcb2d]" loading="lazy" decoding="async" />,
+  },
+  {
+    key: 'expert-sessions',
+    label: 'Expert sessions',
+    render: () => <img src="/images/highlights/dev-session-experts.webp" alt="Expert sessions and developer conferences" className="absolute inset-0 h-full w-full object-contain bg-[#05090c]" loading="lazy" decoding="async" />,
+  },
+  {
+    key: 'peer-sessions',
+    label: 'Peer sessions',
+    render: () => (
+      <div className="absolute inset-0 bg-[#141414]">
+        <div className="absolute inset-x-[3%] top-[10%] bottom-[26%] sm:bottom-[22%] flex items-center justify-center gap-2">
+          <img src="/images/highlights/peer-sessions.webp" alt="GDGoC SCOE peer session group photo" className="h-full w-auto min-w-0 max-w-[calc(50%-4px)] object-contain" loading="lazy" decoding="async" />
+          <img src="/images/highlights/peer-sessions-2.webp" alt="Students at the Department of Computer Engineering" className="h-full w-auto min-w-0 max-w-[calc(50%-4px)] object-contain" loading="lazy" decoding="async" />
+        </div>
+        <div className="absolute bottom-8 sm:bottom-10 left-5 sm:left-10 z-20 flex flex-col items-start gap-2">
+          <h3 className="text-lg sm:text-2xl md:text-3xl font-bold text-white tracking-tight">Community meets & peer sessions</h3>
+          <span className="inline-flex items-center px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-wider text-white bg-[#ea4335]">Community</span>
+        </div>
+      </div>
+    ),
+  },
+]
+
+type Slide = { type: 'event'; event: EventCard } | { type: 'photo'; photo: Highlight }
+
 /** Section 4 — recently held events, in the reference's full-bleed carousel. */
 export function RecentEvents({ events, loading }: { events: EventCard[]; loading: boolean }) {
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
   const touchX = useRef<number | null>(null)
-  const n = events.length
+  const slides: Slide[] = [...events.map((event) => ({ type: 'event' as const, event })), ...HIGHLIGHTS.map((photo) => ({ type: 'photo' as const, photo }))]
+  const n = slides.length
   const go = useCallback((dir: number) => setIndex((i) => (n ? (i + dir + n) % n : 0)), [n])
 
   useEffect(() => {
@@ -52,21 +99,22 @@ export function RecentEvents({ events, loading }: { events: EventCard[]; loading
         >
           {loading ? (
             <div className="absolute inset-0 animate-pulse bg-neutral-800" />
-          ) : n === 0 ? (
-            <div className="absolute inset-0">
-              <SlideArt kind="connect" />
-              <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/40 to-black/10" />
-              <div className="absolute bottom-6 sm:bottom-10 left-5 sm:left-10 right-5 z-10 max-w-xl">
-                <h3 className="text-lg sm:text-2xl md:text-3xl font-bold text-white tracking-tight">Our first event recap will appear here</h3>
-                <p className="mt-2 text-xs sm:text-sm text-white/80">Photos, slides and recordings from each event are added here once it’s done.</p>
-                <Link to="/events" className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white text-neutral-900 text-sm font-bold">
-                  See what’s coming <ArrowRight className="w-4 h-4" />
-                </Link>
-              </div>
-            </div>
           ) : (
-            events.map((e, i) => {
+            slides.map((slide, i) => {
               const active = i === index
+              if (slide.type === 'photo') {
+                return (
+                  <div
+                    key={slide.photo.key}
+                    className={cn('absolute inset-0 transition-all duration-700 ease-[cubic-bezier(0.25,1,0.5,1)]', active ? 'opacity-100 z-10 scale-100' : 'opacity-0 z-0 pointer-events-none scale-105')}
+                    aria-hidden={!active}
+                    aria-label={`Chapter highlight: ${slide.photo.label}`}
+                  >
+                    <div className="absolute inset-0 transition-transform duration-[1200ms] ease-out group-hover:scale-[1.03]">{slide.photo.render()}</div>
+                  </div>
+                )
+              }
+              const e = slide.event
               const img = mediaUrl(e.banner_url)
               return (
                 <div
@@ -111,8 +159,8 @@ export function RecentEvents({ events, loading }: { events: EventCard[]; loading
                 <div className="h-full bg-linear-to-r from-[#4285F4] via-[#EA4335] to-[#34A853] transition-all duration-500 ease-out" style={{ width: `${((index + 1) / n) * 100}%` }} />
               </div>
               <div className="absolute bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 sm:gap-2">
-                {events.map((e, i) => (
-                  <button key={e.id} type="button" aria-label={`Go to slide ${i + 1}`} aria-current={i === index} onClick={() => setIndex(i)} className={cn('transition-all duration-300 rounded-full h-2 cursor-pointer', i === index ? 'w-6 bg-white shadow-sm' : 'w-2 bg-white/40 hover:bg-white/70')} />
+                {slides.map((sl, i) => (
+                  <button key={sl.type === 'event' ? sl.event.id : sl.photo.key} type="button" aria-label={`Go to slide ${i + 1}`} aria-current={i === index} onClick={() => setIndex(i)} className={cn('transition-all duration-300 rounded-full h-2 cursor-pointer', i === index ? 'w-6 bg-white shadow-sm' : 'w-2 bg-white/40 hover:bg-white/70')} />
                 ))}
               </div>
             </>

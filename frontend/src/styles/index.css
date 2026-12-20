@@ -10,7 +10,7 @@
 /* Semantic design tokens. Light values here, dark values under .dark — components use
    bg-surface / text-ink / border-line etc. so both themes stay in one place. */
 :root {
-  --c-page: #ffffff;
+  --c-page: #f8f5ef; /* warm paper (from Mansi's design) */
   --c-surface: #ffffff;
   --c-surface-2: #f7f8fa;
   --c-line: #e5e7eb;
@@ -50,7 +50,6 @@
   --color-accent-soft: var(--c-accent-soft);
 }
 
-
 @theme {
   --font-sans: 'Product Sans', 'Google Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-google: 'Product Sans', 'Google Sans', system-ui, sans-serif;
@@ -70,7 +69,7 @@
     -webkit-font-smoothing: antialiased;
   }
   body {
-    @apply bg-[#f8f5ef] text-neutral-900 font-sans dark:bg-[#0b0c0e] dark:text-neutral-100;
+    @apply bg-page text-ink font-sans;
     transition: background-color 0.3s ease, color 0.3s ease;
   }
   button,
@@ -79,12 +78,12 @@
     -webkit-tap-highlight-color: transparent;
   }
   :focus-visible {
-    outline: 2px solid #4285f4;
-    outline-offset: 3px;
+    outline: 2px solid var(--c-accent);
+    outline-offset: 2px;
   }
   button,
   a {
-    touch-action: manipulation;
+    touch-action: manipulation; /* no double-tap zoom delay on phones */
   }
   ::selection {
     background: #d2e3fc;
@@ -178,9 +177,7 @@ html.lenis body {
 .hero-entrance-ticker { animation: 0.8s cubic-bezier(0.2, 0, 0, 1) 0.75s both hero-fade-in; }
 .hero-constellation { animation: 1.2s cubic-bezier(0.25, 1, 0.5, 1) 0.3s both hero-fade-in; }
 
-/* Home hero colour glows, dotted field and halo. */
-.hero-surface { background-color: #f8f5ef; }
-.dark .hero-surface { background-color: #0b0c0e; }
+/* ── Hero colour glows (from Mansi's design) ───────────────────────── */
 @keyframes hero-glow-drift {
   0%, to { transform: translate3d(0, 0, 0) scale(1); }
   50% { transform: translate3d(14px, -12px, 0) scale(1.06); }
@@ -327,124 +324,39 @@ html.lenis body {
   animation: 0.6s cubic-bezier(0.16, 1, 0.3, 1) both page-fade-in;
 }
 
-/* ---------- Footer branding ---------- */
-.footer-brand-panel {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  overflow: hidden;
-  padding: clamp(1rem, 3vw, 3rem) 0;
+/* ---------- Footer shapes ---------- */
+@keyframes google-shape-spring {
+  0% { opacity: 0; transform: translateY(40px) scale(0.35); }
+  55% { opacity: 1; transform: translateY(-10px) scale(1.12); }
+  75% { transform: translateY(4px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
-.footer-brand-copy { min-width: 0; }
-.footer-brand-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.8rem;
-  color: #526176;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+.is-in-view .footer-shape-1 { animation: 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) 50ms both google-shape-spring; }
+.is-in-view .footer-shape-2 { animation: 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) 0.18s both google-shape-spring; }
+.is-in-view .footer-shape-3 { animation: 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s both google-shape-spring; }
+.is-in-view .footer-shape-4 { animation: 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) 0.42s both google-shape-spring; }
+@keyframes google-shimmer-sweep {
+  0%, to { filter: drop-shadow(0 0 #0000); opacity: 0.94; }
+  50% { filter: drop-shadow(0 8px 24px #4285f44d); opacity: 1; }
 }
-.footer-brand-label span {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: #34a853;
-  box-shadow: 0 0 0 3px #34a85325;
+.is-in-view .footer-headline-svg {
+  animation:
+    0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both hero-fade-up,
+    3s ease-in-out 1.1s infinite google-shimmer-sweep;
 }
-.dark .footer-brand-label { color: #aab7cb; }
-.footer-brand-title {
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  font-size: clamp(2.15rem, 5vw, 5rem);
-  font-weight: 600;
-  line-height: 1.12;
-  letter-spacing: -0.045em;
-  color: #292720;
-}
-.dark .footer-brand-title { color: #f1eee7; }
 
-/* ---------- Brand splash ---------- */
-@keyframes brand-splash-exit {
-  0%, 80% { opacity: 1; }
+/* ---------- Splash ---------- */
+@keyframes splash-out {
+  0% { opacity: 1; }
   to { opacity: 0; visibility: hidden; }
 }
-@keyframes brand-mark-draw {
-  to { stroke-dashoffset: 0; }
+@keyframes splash-logo {
+  0% { opacity: 0; transform: scale(0.8); }
+  40% { opacity: 1; transform: scale(1); }
+  to { opacity: 1; transform: scale(1.04); }
 }
-@keyframes brand-letter-build {
-  from { opacity: 0; transform: translateY(85%) rotate(7deg); filter: blur(3px); }
-  to { opacity: 1; transform: translateY(0) rotate(0); filter: blur(0); }
-}
-@keyframes brand-subtitle-in {
-  from { opacity: 0; letter-spacing: 0.55em; transform: translateY(6px); }
-  to { opacity: 1; letter-spacing: 0.3em; transform: translateY(0); }
-}
-@keyframes brand-halo-build {
-  from { stroke-dashoffset: 1; opacity: 0; }
-  to { stroke-dashoffset: 0; opacity: 1; }
-}
-@keyframes brand-grid-in {
-  from { opacity: 0; transform: scale(1.08); }
-  45%, to { opacity: 1; transform: scale(1); }
-}
-@keyframes brand-accent-in {
-  from { transform: scaleX(0); opacity: 0; }
-  to { transform: scaleX(1); opacity: 1; }
-}
-.brand-splash { animation: 2.35s ease-in-out both brand-splash-exit; }
-.brand-splash-grid {
-  background-image: linear-gradient(#4285f40d 1px, transparent 1px), linear-gradient(90deg, #4285f40d 1px, transparent 1px);
-  background-size: 42px 42px;
-  -webkit-mask-image: radial-gradient(ellipse at center, #000 0%, transparent 65%);
-  mask-image: radial-gradient(ellipse at center, #000 0%, transparent 65%);
-  animation: 1s ease-out both brand-grid-in;
-}
-.dark .brand-splash-grid {
-  background-image: linear-gradient(#8ab4f81c 1px, transparent 1px), linear-gradient(90deg, #8ab4f81c 1px, transparent 1px);
-}
-.brand-splash-emblem { width: clamp(112px, 20vw, 170px); aspect-ratio: 1; }
-.brand-splash-mark {
-  left: 50%;
-  top: 50%;
-  width: 76%;
-  height: auto;
-  transform: translate(-50%, -50%);
-}
-.brand-splash-halo { transform: rotate(-90deg); }
-.brand-halo-track { stroke: #4285f420; stroke-width: 1; }
-.dark .brand-halo-track { stroke: #8ab4f834; }
-.brand-halo-arc {
-  stroke: #4285f4;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-dasharray: 0.72 0.28;
-  stroke-dashoffset: 1;
-  animation: 0.9s cubic-bezier(0.2, 0, 0, 1) both brand-halo-build;
-}
-.brand-splash-line {
-  stroke-width: 8.5;
-  stroke-linecap: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: 0.55s cubic-bezier(0.2, 0, 0, 1) both brand-mark-draw;
-}
-.brand-splash-line.line-one { animation-delay: 0.05s; }
-.brand-splash-line.line-two { animation-delay: 0.22s; }
-.brand-splash-line.line-three { animation-delay: 0.39s; }
-.brand-splash-line.line-four { animation-delay: 0.56s; }
-.brand-splash-name { line-height: 1.12; }
-.brand-splash-letter {
-  display: inline-block;
-  animation: 0.48s cubic-bezier(0.16, 1, 0.3, 1) both brand-letter-build;
-}
-.brand-splash-subtitle { animation: 0.6s ease-out 1.35s both brand-subtitle-in; }
-.brand-accent-piece {
-  transform-origin: left;
-  animation: 0.45s cubic-bezier(0.2, 0, 0, 1) both brand-accent-in;
-}
+.splash { animation: 0.45s ease 0.85s forwards splash-out; }
+.splash-logo { animation: 0.9s cubic-bezier(0.2, 0, 0, 1) both splash-logo; }
 
 /* ---------- Book flip (publication shelf) ---------- */
 @keyframes book-open {
@@ -475,4 +387,66 @@ html.lenis body {
     opacity: 1;
     transform: none;
   }
+}
+
+/* ── Split-flap countdown (UpcomingEvent) ─────────────────────────────── */
+.flip-card {
+  --flip-top: var(--color-neutral-50);
+  --flip-bottom: var(--color-white);
+  perspective: 320px;
+}
+.dark .flip-card {
+  --flip-top: color-mix(in oklab, var(--color-neutral-800) 60%, var(--color-neutral-900));
+  --flip-bottom: var(--color-neutral-900);
+}
+.flip-half {
+  position: absolute;
+  inset-inline: 0;
+  height: 50%;
+  overflow: hidden;
+  backface-visibility: hidden;
+}
+.flip-half > span {
+  position: absolute;
+  inset-inline: 0;
+  height: 200%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.flip-top { top: 0; background: var(--flip-top); }
+.flip-top > span { top: 0; }
+.flip-bottom { bottom: 0; background: var(--flip-bottom); }
+.flip-bottom > span { bottom: 0; }
+.flip-flap-top,
+.flip-flap-bottom { z-index: 2; }
+.flip-flap-top {
+  transform-origin: 50% 100%;
+  animation: flip-fold 280ms cubic-bezier(0.55, 0.06, 0.68, 0.19) both;
+}
+.flip-flap-bottom {
+  transform-origin: 50% 0%;
+  animation: flip-land 320ms cubic-bezier(0.18, 0.89, 0.32, 1.12) 280ms both;
+}
+/* a light shadow sweeps across each flap as it turns */
+.flip-flap-top::after,
+.flip-flap-bottom::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #000;
+  pointer-events: none;
+}
+.flip-flap-top::after { animation: flip-shade-in 280ms ease-in both; }
+.flip-flap-bottom::after { animation: flip-shade-out 320ms ease-out 280ms both; }
+@keyframes flip-fold { from { transform: rotateX(0deg); } to { transform: rotateX(-90deg); } }
+@keyframes flip-land { from { transform: rotateX(90deg); } to { transform: rotateX(0deg); } }
+@keyframes flip-shade-in { from { opacity: 0; } to { opacity: 0.22; } }
+@keyframes flip-shade-out { from { opacity: 0.22; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .flip-flap-top,
+  .flip-flap-bottom,
+  .flip-flap-top::after,
+  .flip-flap-bottom::after { animation-delay: 0s !important; }
 }

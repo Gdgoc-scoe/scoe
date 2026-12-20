@@ -13,7 +13,7 @@ export function Footer() {
   const contact = site.data?.settings.contact_email
   const campus = site.data?.settings.campus || chapter.collegeFull
   return (
-    <footer className="reveal w-full bg-white dark:bg-[#0b0c0e] select-none border-t border-neutral-200/80 dark:border-neutral-800 pt-12 pb-28 sm:pb-32">
+    <footer className="reveal w-full bg-page select-none border-t border-neutral-200/80 dark:border-neutral-800 pt-12 pb-28 sm:pb-32">
       <div className="w-full px-4 sm:px-8 md:px-12 lg:px-16">
         <div className="w-full flex items-end justify-between px-1 sm:px-2 overflow-x-auto scrollbar-none pb-0">
           <div className="flex items-end gap-3 sm:gap-5 shrink-0">

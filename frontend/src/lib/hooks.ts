@@ -119,8 +119,22 @@ export function useCountdown(targetIso: string): Countdown {
   }
   const [state, setState] = useState(calc)
   useEffect(() => {
-    const id = setInterval(() => setState(calc()), 1000)
-    return () => clearInterval(id)
+    let id = 0
+    // Tick exactly when the displayed second changes (not on a drifting 1 s interval),
+    // and skip the state update entirely when nothing visible changed.
+    const tick = () => {
+      const next = calc()
+      setState((prev) =>
+        prev.days === next.days && prev.hours === next.hours && prev.minutes === next.minutes && prev.seconds === next.seconds && prev.done === next.done
+          ? prev
+          : next,
+      )
+      if (next.done) return
+      const untilNextSecond = (target - Date.now()) % 1000
+      id = window.setTimeout(tick, untilNextSecond + 15)
+    }
+    tick()
+    return () => window.clearTimeout(id)
   }, [target])
   return state
 }
