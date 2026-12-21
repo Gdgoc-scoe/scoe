@@ -57,6 +57,16 @@ class Settings(BaseSettings):
     db_max_overflow: int = Field(default=10, ge=0)
     db_pool_timeout: int = Field(default=10, ge=1)
 
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def _use_psycopg3(cls, v: object) -> object:
+        # Hosted providers (Supabase, Neon, Render) hand out postgres:// or postgresql:// URLs.
+        if isinstance(v, str):
+            for prefix in ("postgres://", "postgresql://"):
+                if v.startswith(prefix):
+                    return "postgresql+psycopg://" + v[len(prefix):]
+        return v
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _split(cls, v: object) -> object:
