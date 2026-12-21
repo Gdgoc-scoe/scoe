@@ -494,9 +494,12 @@ function Coverflow({ events }: { events: EventCard[] }) {
               </div>
             </>
           )
-          const common = { className: 'mi-flow-card', style, 'aria-hidden': abs !== 0 ? true : undefined, tabIndex: abs !== 0 ? -1 : undefined } as const
-          return s.to && abs === 0 ? <Link key={s.key} to={s.to} {...common}>{inner}</Link>
-            : <div key={s.key} {...common} role="group" aria-label={`${k + 1} of ${n}: ${s.title}`} onClick={() => abs !== 0 && setI(k)}>{inner}</div>
+          return (
+            <div key={s.key} className="mi-flow-card" style={style} aria-hidden={abs !== 0 ? true : undefined} role="group" aria-label={`${k + 1} of ${n}: ${s.title}`} onClick={() => abs !== 0 && setI(k)}>
+              {inner}
+              {s.to && abs === 0 && <Link to={s.to} className="absolute inset-0 z-10 rounded-[19px] focus-visible:outline-[3px] focus-visible:outline-white focus-visible:outline-offset-4" aria-label={`Open ${s.title}`} />}
+            </div>
+          )
         })}
       </div>
       <div className="mt-10 flex items-center justify-center gap-4">
