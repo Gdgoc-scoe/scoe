@@ -409,3 +409,95 @@ export interface RedemptionReview extends RedemptionAdmin {
     flags: string[]
   }
 }
+
+/* ---- Live Arena rooms -------------------------------------------------------- */
+
+export type RoomPhase =
+  | 'waiting'
+  | 'image_creation_1'
+  | 'image_creation_2'
+  | 'masterclass'
+  | 'murder_mystery'
+  | 'code_fix'
+  | 'finished'
+export type RoomSubphase = 'idle' | 'reveal' | 'writing' | 'results'
+export type LiveRoundKey = 'image_creation_1' | 'image_creation_2' | 'murder_mystery' | 'code_fix'
+
+export interface LiveRoundConfig {
+  title: string
+  instructions: string
+  view_seconds: number
+  write_seconds: number
+  max_points: number
+  reference_image_url?: string | null
+  reveal_image_url?: string | null
+  chatgpt_url?: string | null
+  answer_template?: string | null
+  scoring_keywords?: string[]
+}
+
+export interface LiveMasterclassConfig {
+  title: string
+  headline: string
+  body: string
+  tips: string[]
+}
+
+export interface LiveRoomConfig {
+  image_creation_1: LiveRoundConfig
+  image_creation_2: LiveRoundConfig
+  masterclass: LiveMasterclassConfig
+  murder_mystery: LiveRoundConfig
+  code_fix: LiveRoundConfig
+}
+
+export interface MyRoundStatus {
+  round_key: LiveRoundKey
+  submitted: boolean
+  score: number | null
+  max_score: number | null
+}
+
+export interface LiveRoomState {
+  id: number
+  code: string
+  title: string
+  is_open: boolean
+  phase: RoomPhase
+  subphase: RoomSubphase
+  phase_started_at: string | null
+  phase_deadline_at: string | null
+  server_now: string
+  member_count: number
+  config: LiveRoomConfig
+  my_rounds: MyRoundStatus[]
+  my_points: number
+}
+
+export interface LiveRoomAdmin extends LiveRoomState {
+  created_at: string
+  full_config: LiveRoomConfig
+}
+
+export interface LiveLeaderboardRow {
+  rank: number
+  user_id: string
+  display_name: string
+  username: string | null
+  total_points: number
+  is_me: boolean
+}
+
+export interface LiveSubmissionAdmin {
+  id: number
+  user_id: string
+  display_name: string
+  username: string | null
+  round_key: string
+  content: string
+  image_url: string | null
+  link_url: string | null
+  score: number | null
+  max_score: number
+  submitted_at: string
+}

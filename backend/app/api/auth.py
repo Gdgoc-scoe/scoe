@@ -12,7 +12,7 @@ from app.core.ratelimit import account_rate_limit, auth_rate_limit
 from app.core.security import check_password, make_password_hash, random_token, read_state, sign_state
 from app.schemas.common import Message
 from app.schemas.user import AuthProviders, LoginIn, RegisterIn, UserMe
-from app.services import auth_service, oauth
+from app.services import auth_service, oauth, test_users
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -23,6 +23,15 @@ STATE_COOKIE = "gdg_oauth_state"
 def providers() -> AuthProviders:
     s = get_settings()
     return AuthProviders(google=s.google_enabled, github=s.github_enabled)
+
+
+@router.post("/test-login/{slot}", response_model=dict)
+def test_login(slot: int, response: Response, db: DB) -> dict:
+    """Dev-only: sign in as one of the five Arena test players (slots 1–5). Disabled in production."""
+    user = test_users.get_test_user(db, slot)
+    auth_service.set_session_cookie(response, user)
+    room_code = test_users.preferred_room_code(db, user)
+    return {"user": auth_service.to_me(user), "room_code": room_code}
 
 
 @router.post("/register", response_model=UserMe, status_code=201, dependencies=[Depends(auth_rate_limit)])

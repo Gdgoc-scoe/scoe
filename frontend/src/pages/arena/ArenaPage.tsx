@@ -1,117 +1,104 @@
-import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowRight, Gamepad2, Trophy } from 'lucide-react'
-import { DoodleRow, EmptyState } from '../../components/ui/PageHeaders'
-import { ErrorState, SkeletonCards } from '../../components/ui/States'
-import { ActivityCardView, KIND_META } from '../../components/arena/ActivityCardView'
-import { useActivities } from '../../lib/queries'
-import type { ActivityCard, ActivityKind } from '../../lib/types'
-import { cn } from '../../lib/cn'
-
-function Group({ title, dot, items, empty }: { title: string; dot: string; items: ActivityCard[]; empty: string }) {
-  return (
-    <section className="mt-10">
-      <div className="flex items-center justify-between gap-3 mb-4">
-        <h2 className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-ink">
-          <span className={cn('w-2 h-2 rounded-full', dot)} /> {title}
-        </h2>
-        <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-[11.5px] font-bold text-ink-3">{items.length}</span>
-      </div>
-      {items.length ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((a) => (
-            <ActivityCardView key={a.id} a={a} />
-          ))}
-        </div>
-      ) : (
-        <p className="rounded-2xl border border-dashed border-line px-4 py-6 text-center text-sm text-ink-3">{empty}</p>
-      )}
-    </section>
-  )
-}
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useMutation } from '@tanstack/react-query'
+import { api, errorMessage } from '../../lib/api'
+import { useAuth } from '../../lib/auth'
+import type { LiveRoomState } from '../../lib/types'
+import { SignInPrompt } from '../../components/ui/States'
 
 export function ArenaPage() {
-  const q = useActivities()
-  const [kind, setKind] = useState<ActivityKind | 'all'>('all')
-  const list = useMemo(() => (q.data ?? []).filter((a) => kind === 'all' || a.kind === kind), [q.data, kind])
-  const events = useMemo(() => {
-    const m = new Map<string, { slug: string; title: string; live: number; total: number }>()
-    for (const a of q.data ?? []) {
-      if (!a.event_slug) continue
-      const cur = m.get(a.event_slug) ?? { slug: a.event_slug, title: a.event_title ?? a.event_slug, live: 0, total: 0 }
-      cur.total++
-      if (a.state === 'live') cur.live++
-      m.set(a.event_slug, cur)
-    }
-    return [...m.values()].sort((x, y) => y.live - x.live)
-  }, [q.data])
+  const { user, loading } = useAuth()
+  const nav = useNavigate()
+  const [code, setCode] = useState('')
+  const join = useMutation({
+    mutationFn: () => api.post<LiveRoomState>('/live/join', { code: code.trim().toUpperCase() }),
+    onSuccess: (room) => nav(`/arena/live/${room.code}`),
+  })
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pb-12">
-      <section className="pt-10 sm:pt-14 pb-6 grid lg:grid-cols-[1fr_auto] gap-6 items-end">
-        <div>
-          <div className="reveal">
-            <DoodleRow word="Arena" />
-          </div>
-          <h1 className="reveal stagger-2 text-[40px] sm:text-6xl font-bold tracking-tight leading-[1.05] text-ink">
-            Play, build &amp;
-            <br />
-            climb the board.
-          </h1>
-          <p className="reveal stagger-3 mt-4 text-sm sm:text-[15px] text-ink-2 leading-relaxed max-w-lg">
-            Quizzes, prompt challenges and AI playgrounds that run alongside our events. Every score is checked on the server and counts towards the leaderboard.
-          </p>
-        </div>
-        <Link to="/leaderboard" className="reveal stagger-4 inline-flex items-center gap-2 self-start lg:self-end px-5 py-2.5 rounded-full bg-[#f6bd38] border-2 border-neutral-950 text-neutral-950 text-sm font-bold btn-primary">
-          <Trophy className="w-4 h-4" /> Leaderboard
-        </Link>
-      </section>
+    <div className="arena-gate">
+      <div className="arena-gate-hero arena-fade-up">
+        <p className="px-title text-[9px] sm:text-[10px] text-[var(--px-cyan)] mb-3 tracking-widest">
+          SECTOR // LIVE EVENT
+        </p>
+        <h1 className="arena-hero-title px-title">
+          <span className="arena-hero-glitch" data-text="ARENA">
+            ARENA
+          </span>
+        </h1>
+        <p className="arena-hero-sub text-2xl sm:text-3xl text-[var(--px-muted)] max-w-xl mx-auto mt-4">
+          Drop into a live room. Open ChatGPT. Upload proof. Climb the board.
+        </p>
 
-      {events.length > 0 && (
-        <div className="flex gap-2 overflow-x-auto scrollbar-none pb-1 -mx-1 px-1">
-          {events.map((e) => (
-            <Link key={e.slug} to={`/arena/events/${e.slug}`} className="shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-full border-2 border-neutral-900 dark:border-neutral-600 bg-surface text-[13px] font-bold text-ink hover:bg-surface-2">
-              <Gamepad2 className="w-4 h-4 text-accent" /> {e.title}
-              {e.live > 0 && <span className="px-1.5 rounded-full bg-[#ea4335] text-white text-[10px]">{e.live} live</span>}
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          ))}
+        <div className="flex flex-wrap justify-center gap-2 mt-6">
+          <span className="px-chip text-[var(--px-cyan)]">ROOM CODE</span>
+          <span className="px-chip text-[var(--px-pink)]">CHATGPT ROUNDS</span>
+          <span className="px-chip text-[var(--px-yellow)]">UPLOAD PROOF</span>
         </div>
-      )}
-
-      <div role="tablist" aria-label="Activity type" className="mt-6 flex flex-wrap gap-2">
-        {(['all', 'quiz', 'submission', 'external'] as const).map((k) => (
-          <button
-            key={k}
-            role="tab"
-            type="button"
-            aria-selected={kind === k}
-            onClick={() => setKind(k)}
-            className={cn(
-              'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border-[1.5px] text-[12.5px] font-semibold transition-all cursor-pointer',
-              kind === k ? 'bg-[#111827] border-[#111827] text-white dark:bg-white dark:border-white dark:text-black' : 'bg-surface border-line text-ink-2 hover:bg-surface-2',
-            )}
-          >
-            {k === 'all' ? 'All activities' : KIND_META[k].label + (k === 'quiz' ? 'zes' : k === 'submission' ? 's' : '')}
-          </button>
-        ))}
       </div>
 
-      {q.isLoading ? (
-        <div className="mt-10"><SkeletonCards /></div>
-      ) : q.isError ? (
-        <ErrorState error={q.error} onRetry={() => q.refetch()} />
-      ) : !q.data?.length ? (
-        <div className="mt-12">
-          <EmptyState title="The Arena is quiet right now">Activities open during events — quizzes, prompt challenges and more. Check the events page for what’s coming up.</EmptyState>
+      <div className="arena-cabinet px-panel px-panel-glow arena-fade-up" style={{ animationDelay: '0.12s' }}>
+        <div className="arena-cabinet-bezel" aria-hidden>
+          <span />
+          <span />
+          <span />
         </div>
-      ) : (
-        <>
-          <Group title="Live now" dot="bg-[#ea4335] animate-pulse" items={list.filter((a) => a.state === 'live')} empty="Nothing is live right now." />
-          <Group title="Upcoming challenges" dot="bg-[#4285f4]" items={list.filter((a) => a.state === 'scheduled')} empty="No upcoming activities scheduled." />
-          <Group title="Recently completed" dot="bg-[#34a853]" items={list.filter((a) => a.state === 'ended').slice(0, 9)} empty="Completed activities will show here." />
-        </>
-      )}
+        <div className="relative z-[1]">
+          <p className="px-title text-[9px] text-[var(--px-yellow)] mb-4">INSERT CODE TO START</p>
+
+          {loading ? (
+            <p className="text-xl text-[var(--px-muted)]">Booting player profile…</p>
+          ) : !user ? (
+            <div className="space-y-4 arena-sign-in">
+              <p className="text-xl text-[var(--px-yellow)]">
+                Sign in to join a room. Google/GitHub appear only when OAuth is configured.
+              </p>
+              <SignInPrompt next="/arena" title="Sign in to enter Arena" />
+            </div>
+          ) : (
+            <form
+              className="space-y-5"
+              onSubmit={(e) => {
+                e.preventDefault()
+                join.mutate()
+              }}
+            >
+              <label className="block">
+                <span className="px-title text-[8px] text-[var(--px-cyan)]">ROOM CODE</span>
+                <input
+                  className="px-input mt-2 arena-code-input"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12))}
+                  placeholder="ABC123"
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={12}
+                  required
+                  autoFocus
+                />
+              </label>
+              {join.isError && <p className="text-[var(--px-red)] text-lg">{errorMessage(join.error)}</p>}
+              <button type="submit" className="px-btn w-full sm:w-auto" disabled={join.isPending || code.trim().length < 4}>
+                {join.isPending ? 'WARPING…' : 'ENTER ROOM ▶'}
+              </button>
+            </form>
+          )}
+        </div>
+
+        <div className="arena-cabinet-marquee" aria-hidden>
+          <div className="arena-marquee-track">
+            <span>IMAGE CREATION · MASTERCLASS · MURDER MYSTERY · CODE FIX · </span>
+            <span>IMAGE CREATION · MASTERCLASS · MURDER MYSTERY · CODE FIX · </span>
+          </div>
+        </div>
+      </div>
+
+      <p className="text-center text-lg text-[var(--px-muted)] mt-8 arena-fade-up" style={{ animationDelay: '0.2s' }}>
+        Host opens rooms in Admin → Live.{' '}
+        <Link to="/leaderboard" className="text-[var(--px-cyan)] underline underline-offset-4">
+          Season board
+        </Link>
+      </p>
     </div>
   )
 }
