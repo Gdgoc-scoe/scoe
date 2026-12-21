@@ -1,0 +1,68 @@
+/* Leaderboard banner (StageHero.tsx). Sizes and positions follow Mood Indigo's accommodation hero. */
+@font-face { font-family: 'League Gothic'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/league-gothic-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'BBH Hegarty'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/bbh-hegarty-latin-400-normal.woff2') format('woff2'); }
+
+.lbh {
+  position: relative; width: 100%; overflow: hidden; isolation: isolate; background: #0a0630;
+  height: calc(100svh - 64px); min-height: 20rem;
+}
+.lbh-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 35%; display: block; }
+.lbh-grain {
+  position: absolute; inset: -100px; pointer-events: none; opacity: 0.16; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* ── Traffic (behind the type, like the video layer it imitates) ───────────── */
+.lbh-traffic { position: absolute; inset: 0; pointer-events: none; }
+.lbh-veh { position: absolute; left: 0; width: auto; max-width: none; visibility: hidden; transform-origin: 50% 100%; will-change: transform; user-select: none; }
+.lbh-veh-near { height: 120%; bottom: -32%; filter: blur(22px); }
+.lbh-veh-mid { height: 80%; bottom: -18%; filter: blur(12px); }
+.lbh-veh-far { height: 34%; bottom: -2%; filter: blur(6px); }
+.lbh-veh-tail { height: 28%; bottom: -2%; filter: blur(6px); }
+
+/* ── Headline ───────────────────────────────────────────────────────────── */
+.lbh-head { position: absolute; left: 0; right: 0; top: 34%; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.lbh-title-wrap { position: relative; width: fit-content; }
+.lbh-title, .lbh-kicker, .lbh-note, .lbh-badge-text {
+  font-family: 'League Gothic', 'Anton', 'Impact', sans-serif; font-weight: 700; text-transform: uppercase;
+  font-stretch: condensed;
+}
+.lbh-title, .lbh-kicker, .lbh-note { color: #fff; paint-order: stroke fill; -webkit-text-stroke: 0.07em #000; }
+.lbh-ch { display: inline-block; will-change: transform; }
+.lbh-title { margin: 0; white-space: nowrap; font-size: 16vw; line-height: 0.95; letter-spacing: normal; transform: scaleX(0.86); }
+.lbh-kicker { position: absolute; right: 4%; bottom: 100%; margin-bottom: -1vw; white-space: nowrap; font-size: 7vw; line-height: 1; }
+
+.lbh-badge { position: absolute; bottom: 92%; left: -16%; width: 40%; container-type: inline-size; z-index: 1; }
+.lbh-burst { display: block; width: 100%; overflow: visible; }
+.lbh-burst-shadow { fill: #000; }
+.lbh-burst-fill { fill: #ffde21; stroke: #000; stroke-width: 1.4; stroke-linejoin: round; }
+.lbh-badge-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 7% 0 0 2%; rotate: -6deg; color: #16050b; }
+.lbh-badge-top { font-size: 11cqw; line-height: 1; opacity: 0.8; }
+.lbh-badge-big { font-size: 15cqw; line-height: 0.95; white-space: nowrap; }
+
+/* ── Button ─────────────────────────────────────────────────────────────── */
+.lbh-actions { position: absolute; bottom: 5.5%; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 0.375rem; }
+.lbh-cta {
+  display: flex; align-items: center; justify-content: center; white-space: pre; border-radius: 999px;
+  height: clamp(2.5rem, min(10svh, 12vw), 6rem); width: clamp(14rem, min(54svh, 60vw), 37rem);
+  border: clamp(2px, 0.55svh, 6px) solid #d1f1ff; background: #021016; color: #d1f1ff;
+  font-family: 'BBH Hegarty', 'Anton', sans-serif; font-size: clamp(1.25rem, min(4.6svh, 6vw), 3rem); letter-spacing: -0.05em;
+  box-shadow: 0 4px 0 #000; transition: transform 0.15s ease;
+}
+.lbh-cta:hover { transform: translateY(-2px) scale(1.03); }
+.lbh-cta:active { transform: translateY(2px); box-shadow: 0 1px 0 #000; }
+.lbh-cta:focus-visible { outline: 3px solid #fbbc04; outline-offset: 4px; }
+.lbh-note { white-space: nowrap; font-size: clamp(1.125rem, min(3.9svh, 5vw), 3rem); line-height: 1; letter-spacing: 0.025em; }
+
+@media (min-width: 768px) {
+  .lbh-bg { object-position: 50% 35%; }
+  .lbh-head { top: 36%; }
+  .lbh-title { font-size: 15vw; line-height: 0.9; }
+  .lbh-kicker { font-size: 4.4vw; margin-bottom: -0.5vw; }
+  .lbh-badge { bottom: 70%; left: -14%; width: 26%; }
+  .lbh-actions { gap: 0.5rem; }
+  .lbh-cta { border-width: clamp(2px, 0.55svh, 6px); box-shadow: 0 5px 0 #000; }
+}
+@media (min-width: 1280px) { .lbh-cta { box-shadow: 0 8px 0 #000; } }
+
+@media (prefers-reduced-motion: reduce) { .lbh-traffic { display: none; } }

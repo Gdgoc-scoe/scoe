@@ -1,35 +1,66 @@
 import type { LiveRoomState } from '../../lib/types'
 import { LiveLeaderboard } from './LiveLeaderboard'
+import { Arcade } from './live/Arcade'
+import { PlayerSprite } from './live/PlayerSprite'
+import { useLeaderboard, useSoundOnChange } from './live/hooks'
 
+const CROWD = 24
+const STEPS = [
+  ['1', 'Open ChatGPT when the round goes live'],
+  ['2', 'Make your answer there'],
+  ['3', 'Bring it back here and lock it in'],
+]
+
+/** The lobby: everyone who has joined stands around waiting, and new players drop in. */
 export function WaitingScreen({ state }: { state: LiveRoomState }) {
+  const players = useLeaderboard(state.code).data ?? []
+  const me = players.find((p) => p.is_me)
+  // You are always in the crowd, however big it gets.
+  const others = players.filter((p) => !p.is_me).slice(0, CROWD - 1)
+  const middle = Math.floor(others.length / 2)
+  const crowd = me ? [...others.slice(0, middle), me, ...others.slice(middle)] : others
+  useSoundOnChange(state.member_count, (now, before) => (now > before ? 'arrive' : null))
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr] arena-fade-up">
-      <div className="px-panel px-panel-glow p-6 sm:p-8 relative overflow-hidden">
-        <div className="absolute inset-0 px-scan opacity-40" aria-hidden />
-        <div className="relative">
-          <p className="px-title text-[10px] text-[var(--px-cyan)] mb-4">ROOM {state.code}</p>
-          <h2 className="px-title text-sm sm:text-base text-[var(--px-white)] mb-4">{state.title}</h2>
-          <p className="text-2xl sm:text-3xl text-[var(--px-muted)] mb-6">
-            You&apos;re synced. When the host starts a round, this screen flips for everyone.
+    <div className="lv-main">
+      <section className="lv-stage lv-lobby">
+        <Arcade />
+        <div className="ar-marquee">
+          <p className="ar-topper">Room code</p>
+          <p className="ar-bulbs" aria-label={`Room code ${state.code}`}>
+            {state.code.split('').map((char, i) => (
+              <span key={i} aria-hidden data-zero={char === '0' || undefined} style={{ animationDelay: `${300 + i * 110}ms` }}>
+                {char}
+              </span>
+            ))}
           </p>
-          <div className="flex flex-wrap gap-3 text-xl mb-6">
-            <span className="px-chip text-[var(--px-green)]">
-              PLAYERS <b>{state.member_count}</b>
-            </span>
-            <span className="px-chip text-[var(--px-yellow)]">
-              YOUR PTS <b>{state.my_points}</b>
-            </span>
-          </div>
-          <p className="text-xl text-[var(--px-pink)] mb-6">
-            WAITING FOR HOST <span className="px-blink">█</span>
-          </p>
-          <ol className="space-y-2 text-lg text-[var(--px-muted)] list-decimal list-inside">
-            <li>Open the ChatGPT link when the round goes live</li>
-            <li>Create your result there</li>
-            <li>Come back and upload a screenshot / paste content</li>
-          </ol>
+          <p className="ar-lightbox">Waiting for the host to press start</p>
         </div>
-      </div>
+
+        <div className="lv-crowd">
+          <ul data-many={crowd.length > 10 || undefined}>
+            {crowd.map((p, i) => (
+              <li key={p.user_id} data-me={p.is_me || undefined}>
+                <span className="lv-crowd-name">{p.is_me ? 'You' : p.display_name.split(' ')[0]}</span>
+                <span className="lv-crowd-bob" style={{ animationDelay: `${-(i * 0.37) % 1.4}s` }}>
+                  <PlayerSprite id={p.user_id} />
+                </span>
+              </li>
+            ))}
+          </ul>
+          {state.member_count > crowd.length && crowd.length > 0 && (
+            <p className="lv-muted">and {state.member_count - crowd.length} more</p>
+          )}
+        </div>
+
+        <ol className="lv-howto">
+          {STEPS.map(([n, text]) => (
+            <li key={n}>
+              <b>{n}</b> <span>{text}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
       <LiveLeaderboard code={state.code} />
     </div>
   )

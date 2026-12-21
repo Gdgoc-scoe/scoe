@@ -1,6 +1,6 @@
 import { NavLink, Route, Routes } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { CalendarDays, ClipboardCheck, Gamepad2, Gift, LayoutDashboard, Newspaper, Radio, ShieldAlert, Users } from 'lucide-react'
+import { CalendarDays, ClipboardCheck, Gamepad2, Gift, LayoutDashboard, Newspaper, Palette, Radio, ShieldAlert, Users } from 'lucide-react'
 import { api } from '../../lib/api'
 import { isStaff, useAuth } from '../../lib/auth'
 import { SignInPrompt, Spinner } from '../../components/ui/States'
@@ -8,6 +8,7 @@ import { EmptyState } from '../../components/ui/PageHeaders'
 import { AdminEvents } from './AdminEvents'
 import { AdminArena } from './AdminArena'
 import { AdminLiveRooms } from './AdminLiveRooms'
+import { AdminArenaLook } from './AdminArenaLook'
 import { AdminSubmissions, AdminUsers } from './AdminPeople'
 import { AdminContent } from './AdminContent'
 import { AdminRewards } from './AdminRewards'
@@ -18,6 +19,7 @@ const TABS = [
   { to: '/admin', label: 'Overview', Icon: LayoutDashboard },
   { to: '/admin/events', label: 'Events', Icon: CalendarDays },
   { to: '/admin/live', label: 'Live Arena', Icon: Radio },
+  { to: '/admin/live-look', label: 'Arena look', Icon: Palette },
   { to: '/admin/arena', label: 'Arena (legacy)', Icon: Gamepad2 },
   { to: '/admin/submissions', label: 'Submissions', Icon: ClipboardCheck },
   { to: '/admin/participants', label: 'Participants', Icon: Users },
@@ -92,6 +94,7 @@ export function AdminPage() {
         <Route index element={<Overview />} />
         <Route path="events" element={<AdminEvents />} />
         <Route path="live" element={<AdminLiveRooms />} />
+        <Route path="live-look" element={<AdminArenaLook />} />
         <Route path="arena" element={<AdminArena />} />
         <Route path="submissions" element={<AdminSubmissions />} />
         <Route path="participants" element={<AdminUsers />} />

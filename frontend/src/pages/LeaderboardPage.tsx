@@ -3,7 +3,8 @@ import { ChevronLeft, ChevronRight, Crown } from 'lucide-react'
 import { useEvents, useLeaderboard } from '../lib/queries'
 import { useAuth } from '../lib/auth'
 import type { Board, LeaderboardRow } from '../lib/types'
-import { DoodleRow, EmptyState } from '../components/ui/PageHeaders'
+import { EmptyState } from '../components/ui/PageHeaders'
+import { StageHero } from '../components/leaderboard/StageHero'
 import { ErrorState, Spinner } from '../components/ui/States'
 import { UserAvatar } from '../components/ui/UserAvatar'
 import { BadgeIcon } from '../components/ui/Badge'
@@ -55,12 +56,9 @@ export function LeaderboardPage() {
   const meOnPage = q.data?.items.some((r) => r.user_id === user?.id)
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 pb-12">
-      <section className="pt-10 sm:pt-14 pb-6">
-        <div className="reveal"><DoodleRow word="Ranks" /></div>
-        <h1 className="reveal stagger-2 text-[40px] sm:text-6xl font-bold tracking-tight leading-[1.05] text-ink">Leaderboard</h1>
-        <p className="reveal stagger-3 mt-4 text-sm sm:text-[15px] text-ink-2 max-w-lg">Points come from verified Arena results. Ties share a rank.</p>
-      </section>
+    <>
+    <StageHero />
+    <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-12">
 
       <div role="tablist" aria-label="Leaderboard" className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-3xl sm:rounded-full border border-line bg-surface-2">
         {BOARDS.map((b) => (
@@ -128,5 +126,6 @@ export function LeaderboardPage() {
         </nav>
       )}
     </div>
+    </>
   )
 }

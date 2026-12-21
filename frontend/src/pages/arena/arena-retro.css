@@ -1,4 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
+@import '@fontsource/press-start-2p/latin-400.css';
+@import '@fontsource/vt323/latin-400.css';
 
 /* When ArenaLayout mounts — hide campus chrome bleed */
 html.arena-mode,
@@ -213,47 +214,19 @@ html.arena-mode body {
   padding: 1.25rem 1rem 3.5rem;
 }
 
-/* Boot overlay */
-.arena-boot {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  display: grid;
-  place-items: center;
-  background: rgba(4, 4, 10, 0.92);
-  animation: arena-boot-fade 0.35s ease 1.05s forwards;
+.arena-world.is-gate {
+  min-height: 100dvh;
+  overflow: visible;
 }
-.arena-boot-panel {
-  padding: 2rem 1.75rem;
-  text-align: center;
-  max-width: 22rem;
-  width: calc(100% - 2rem);
+.arena-stage-gate {
+  max-width: none;
+  margin: 0;
+  padding: 0;
 }
-.arena-boot-bar {
-  height: 12px;
-  border: 3px solid #000;
-  background: #0a0a12;
-  overflow: hidden;
-  box-shadow: 3px 3px 0 #000;
-}
-.arena-boot-bar span {
-  display: block;
-  height: 100%;
-  width: 0;
-  background: linear-gradient(90deg, var(--px-cyan), var(--px-pink), var(--px-yellow));
-  animation: arena-boot-fill 1.15s steps(12) forwards;
-}
-@keyframes arena-boot-fill {
-  to {
-    width: 100%;
-  }
-}
-@keyframes arena-boot-fade {
-  to {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-  }
+
+html.arena-gate-mode,
+html.arena-gate-mode body {
+  background: #000;
 }
 
 /* ---- Gate / join cabinet --------------------------------------------------- */

@@ -17,6 +17,15 @@ _SIGNATURES: list[tuple[bytes, int, str, str]] = [
 ]
 
 
+
+def _supabase_auth(key: str) -> dict[str, str]:
+    """Works with both Supabase key styles: new secret keys (sb_secret_...) go in `apikey`; legacy
+    service_role JWTs are also sent as a bearer token."""
+    headers = {"apikey": key}
+    if key.startswith("eyJ"):
+        headers["Authorization"] = f"Bearer {key}"
+    return headers
+
 def sniff_image(data: bytes) -> tuple[str, str]:
     for sig, offset, ext, mime in _SIGNATURES:
         if data[offset : offset + len(sig)] == sig:
@@ -66,7 +75,7 @@ def _store_bytes(data: bytes, folder: str, ext: str, mime: str) -> str:
             r = httpx.post(
                 url,
                 content=data,
-                headers={"Authorization": f"Bearer {s.supabase_service_key}", "Content-Type": mime, "x-upsert": "false"},
+                headers={**_supabase_auth(s.supabase_service_key), "Content-Type": mime, "x-upsert": "false"},
                 timeout=30,
             )
             r.raise_for_status()

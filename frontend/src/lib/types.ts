@@ -472,6 +472,30 @@ export interface LiveRoomState {
   config: LiveRoomConfig
   my_rounds: MyRoundStatus[]
   my_points: number
+  theme?: ArenaTheme
+}
+
+/** Look of the Arena, set in Admin → Live Arena. All colours are #rrggbb. */
+export interface ScreenTheme {
+  accent: string
+  second: string
+  background: string
+}
+export interface WarpTheme {
+  intensity: 'calm' | 'normal' | 'wild'
+  /** 0.5 to 2; 1 is the designed speed. */
+  speed: number
+  colors: string[]
+  background: string
+}
+export interface ArenaTheme {
+  warp: WarpTheme
+  lobby: ScreenTheme
+  image: ScreenTheme
+  masterclass: ScreenTheme
+  mystery: ScreenTheme
+  code: ScreenTheme
+  finished: ScreenTheme
 }
 
 export interface LiveRoomAdmin extends LiveRoomState {
