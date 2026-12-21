@@ -1,0 +1,65 @@
+.evs{width:100%;background:#000;color:#fff;overflow-x:clip}
+.evs :is(h1,h2,h3,.d,button,.ebtn){font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:normal}
+.evs h2{font-size:clamp(2.4rem,6vw,4rem);line-height:1.15;text-align:center;color:#fff}
+.evs .sec{max-width:1040px;margin:auto;padding:56px 20px}
+.evs .sec>h2{margin-bottom:32px}
+.evs .ebtn,.evs button.pill{display:inline-block;background:#fff;color:#000;border:2px solid #000;border-radius:99px;padding:9px 22px;box-shadow:0 4px 0 #555;cursor:pointer}
+.evs .ebtn.red{background:#ea4335;color:#fff;box-shadow:0 5px 0 #000}
+.evs button.pill[aria-selected=true]{background:#fbbc04}
+.evs :focus-visible{outline:3px solid #fbbc04;outline-offset:3px}
+.evs .live{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:22px}
+.evs .live article{background:#fff;color:#000;border-radius:18px;padding:22px;border-bottom:8px solid var(--k)}
+.evs .live h3{font-size:2rem}
+.evs .bar{height:14px;background:#ddd;border-radius:9px;overflow:hidden;margin:14px 0 10px}
+.evs .bar i{display:block;height:100%;background:repeating-linear-gradient(45deg,var(--k) 0 10px,#fbbc04 10px 20px)}
+.evs .tabs{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:18px 0}
+.evs .stage{position:relative;min-height:470px;display:grid;place-items:center;text-align:center;padding:40px 20px;overflow:hidden;background:var(--k);transition:background .5s}
+.evs .ghost{position:absolute;white-space:nowrap;font-size:clamp(8rem,18vw,15rem);opacity:.16;left:0;animation:evs-drift 14s linear infinite alternate}
+@keyframes evs-drift{from{transform:translateX(10%)}to{transform:translateX(-60%)}}
+.evs .hero{position:relative;max-width:850px;animation:evs-drop .55s cubic-bezier(.2,1.7,.4,1) both}
+@keyframes evs-drop{from{opacity:0;transform:translateY(-50px)}}
+.evs .hero h2{font-size:clamp(2.6rem,8vw,6rem);-webkit-text-stroke:10px #000;paint-order:stroke fill;text-shadow:0 8px 0 #000;margin-bottom:16px}
+.evs .hero .d{font-size:1.7rem;margin:12px 0 20px}
+.evs .reel{display:flex;gap:20px;overflow-x:auto;padding:30px 20px}
+.evs .reel button{flex:0 0 230px;height:180px;text-align:left;border-radius:18px;background:#fff;color:#000;border-top:52px solid var(--k);padding:14px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;transition:transform .25s}
+.evs .reel button:first-child{margin-left:auto}
+.evs .reel button:last-child{margin-right:auto}
+.evs .reel button:hover{transform:translateY(-8px) rotate(-3deg)}
+.evs .reel button[aria-current=true]{background:#fbbc04}
+.evs .tape{background:#fbbc04;color:#000;white-space:nowrap;overflow:hidden;font-size:1.7rem;padding:12px 0}
+.evs .tape div{display:inline-block;animation:evs-run 20s linear infinite}
+@keyframes evs-run{to{transform:translateX(-100%)}}
+.evs .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px;text-align:center}
+.evs .stats div{background:#1d4ed8;border-radius:18px;padding:24px}
+.evs .stats b{display:block;font:400 4.2rem Anton,Impact,sans-serif;color:#fbbc04}
+.evs .road{position:relative}
+.evs .road .scroll-line{position:absolute;z-index:0;left:calc(50% - 6px);top:0;width:12px;height:0;background:linear-gradient(#4285f4,#ea4335,#fbbc04,#34a853);pointer-events:none;transition:height .08s linear}
+.evs .road .scroll-line span{position:absolute;left:50%;bottom:0;translate:-50% 50%;display:grid;place-items:center;width:66px;height:66px;border:4px solid #000;border-radius:50%;background:#fbbc04;color:#000;box-shadow:0 0 0 4px #fff;font:700 21px 'Google Sans',sans-serif}
+.evs .road::before{content:"";position:absolute;left:calc(50% - 3px);top:0;bottom:0;width:6px;background:linear-gradient(#4285f4,#ea4335,#fbbc04,#34a853)}
+.evs .mark{position:relative;z-index:2;width:fit-content;margin:0 auto 26px;background:#000;border:2px solid #fff;padding:6px 18px;font-size:1.35rem;text-align:center}
+.evs .mark.here{background:#ea4335;font-size:1.6rem;rotate:-2deg}
+.evs .stop{position:relative;z-index:2;width:calc(50% - 40px);display:flex;gap:16px;margin-bottom:26px;padding:18px;background:#fff;color:#000;border-radius:16px;box-shadow:6px 6px 0 var(--k)}
+.evs .stop:nth-of-type(even){margin-left:auto}
+.evs .stop.soon{background:#fbbc04}
+.evs .stop>b{font:400 3rem/1 Anton,Impact,sans-serif;min-width:52px}
+.evs .stop h3{font-size:1.5rem}
+.evs .stop a{display:inline-block;margin-top:8px;font-weight:700;text-decoration:underline}
+.evs .join{background:#1d4ed8;text-align:center;padding:80px 20px}
+.evs .join p{margin:16px 0 26px}
+.evs .road .scroll-line{z-index:0}
+.evs .road .scroll-line span{width:66px;height:66px;border:4px solid #000;box-shadow:0 0 0 4px #fff;font-size:1.3rem}
+.evs .road .mark,.evs .road .stop{z-index:2}
+.evs .stop{opacity:0;transform:translateX(-90px) rotate(-6deg);transition:opacity .4s,transform .6s cubic-bezier(.2,1.5,.4,1),translate .25s,box-shadow .25s}
+.evs .stop:nth-of-type(even){transform:translateX(90px) rotate(6deg)}
+.evs .stop.in{opacity:1;transform:none}
+.evs .stop:hover,.evs .stop:focus-within{translate:0 -6px;box-shadow:11px 13px 0 var(--k)}
+.evs .stop>b{display:inline-block;align-self:flex-start;scale:.2;transition:scale .5s .3s cubic-bezier(.2,2.4,.4,1),rotate .25s}
+.evs .stop.in>b{scale:1}
+.evs .stop:hover>b{rotate:-10deg}
+.evs .stop::after{content:"";position:absolute;top:38px;right:-40px;width:40px;height:5px;background:var(--k);scale:0 1;transform-origin:right;transition:scale .35s .4s}
+.evs .stop:nth-of-type(even)::after{right:auto;left:-40px;transform-origin:left}
+.evs .stop.in::after{scale:1 1}
+.evs .stop.soon.in::before{content:"";position:absolute;inset:-6px;border:3px solid #fbbc04;border-radius:20px;pointer-events:none;animation:evs-ring 1.8s ease-out infinite}
+@keyframes evs-ring{0%{opacity:.9;scale:.98}100%{opacity:0;scale:1.08}}
+@media(max-width:700px){.evs .road::before{left:4px}.evs .road .scroll-line{left:-2px}.evs .stop,.evs .stop:nth-of-type(even){width:auto;margin-left:28px;transform:translateX(50px)}.evs .stop.in{transform:none}.evs .stop::after,.evs .stop:nth-of-type(even)::after{left:-24px;right:auto;width:24px;transform-origin:left}.evs .mark{margin-left:28px}}
+@media(prefers-reduced-motion:reduce){.evs *{animation:none!important;transition:none!important}}
