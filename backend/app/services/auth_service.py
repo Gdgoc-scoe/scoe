@@ -110,6 +110,9 @@ def oauth_login(
     acct = db.scalar(
         select(OAuthAccount).where(OAuthAccount.provider == provider, OAuthAccount.provider_user_id == provider_user_id)
     )
+    # Some Google profile-picture links exceed the 1000-char column; skip them rather than fail sign-in.
+    if avatar_url and len(avatar_url) > 1000:
+        avatar_url = None
     if acct:
         user = acct.user
     else:
