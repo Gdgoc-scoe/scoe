@@ -1,6 +1,6 @@
 /* ============================================================================
    Site-wide theme in the style of my.moodi.org (GDG colours).
-   - Deep indigo pages with halftone dots and soft wave shapes; black header/footer.
+   - Deep blue pages with halftone dots and soft wave shapes; black header/footer.
    - Text on the page is white; "light islands" (cards, dialogs, menus) keep dark text.
      This works because components use the --c-* tokens (Tailwind @theme inline).
    - Condensed outlined display headings (Anton, OFL), black highlight boxes,
@@ -11,10 +11,10 @@
 
 :root {
   --mi-ink: #0a0a0a;
-  --mi-indigo: #0f5132;
-  --mi-indigo-2: #1b7a45;
-  --mi-indigo-3: #08341f;
-  --mi-blue: #1e8e3e;
+  --mi-indigo: #1d4fd6;
+  --mi-indigo-2: #3d7bf5;
+  --mi-indigo-3: #0e2470;
+  --mi-blue: #4285f4;
   --mi-red: #ea4335;
   --mi-yellow: #fbbc04;
   --mi-green: #34a853;
@@ -27,7 +27,7 @@ html { background: #000; }
 .mi-shell {
   background-color: var(--mi-indigo);
   background-image:
-    radial-gradient(60% 45% at 85% 8%, rgb(52 168 83 / 0.35), transparent 70%),
+    radial-gradient(60% 45% at 85% 8%, rgb(138 180 248 / 0.35), transparent 70%),
     radial-gradient(55% 40% at 5% 55%, rgb(52 168 83 / 0.12), transparent 70%),
     radial-gradient(70% 50% at 90% 95%, rgb(234 67 53 / 0.14), transparent 70%),
     linear-gradient(180deg, var(--mi-indigo-3), var(--mi-indigo) 30%, var(--mi-indigo-2) 70%, var(--mi-indigo-3));
@@ -45,14 +45,14 @@ html { background: #000; }
 .mi-shell main {
   --c-ink: #ffffff; --c-ink-2: #dfe3ff; --c-ink-3: #aab2e6;
   --c-line: rgb(255 255 255 / 0.2); --c-line-strong: #ffffff;
-  --c-accent: #81c995; --c-accent-soft: rgb(129 201 149 / 0.18);
-  --c-glass: rgb(6 42 24 / 0.6);
+  --c-accent: #fdd663; --c-accent-soft: rgb(253 214 99 / 0.18);
+  --c-glass: rgb(10 26 92 / 0.6);
   color: var(--c-ink);
 }
 .mi-shell main :is(.bg-surface, .bg-surface-2, .bg-white, .bg-page, .mi-card, .mi-faq, .mi-light, [role='dialog'], [role='menu'], [role='listbox'], .bg-neutral-50, .bg-neutral-100, table) {
   --c-ink: #111111; --c-ink-2: #4b5563; --c-ink-3: #6b7280;
   --c-line: #e5e7eb; --c-line-strong: #111111;
-  --c-accent: #188038; --c-accent-soft: #e6f4ea; --c-glass: rgb(255 255 255 / 0.8);
+  --c-accent: #1a73e8; --c-accent-soft: #e8f0fe; --c-glass: rgb(255 255 255 / 0.8);
   color: var(--c-ink);
 }
 .mi-shell main .bg-page { background: #fff; }
@@ -109,7 +109,7 @@ html { background: #000; }
 .mi-btn { font-size: clamp(1.15rem, 2.2vw, 1.9rem); line-height: 1; padding: 0.7em 1.6em; border-radius: 1.1rem; box-shadow: 0 7px 0 #000; white-space: nowrap; cursor: pointer; }
 .mi-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .mi-btn-sm { font-size: 1.05rem; padding: 0.55em 1.25em; border-radius: 999px; box-shadow: 0 4px 0 #000; }
-.mi-btn-blue { background: var(--mi-blue); } .mi-btn-blue:hover:not(:disabled) { background: #187a34; }
+.mi-btn-blue { background: var(--mi-blue); } .mi-btn-blue:hover:not(:disabled) { background: #1a73e8; }
 .mi-btn-yellow { background: var(--mi-yellow); color: #000; } .mi-btn-yellow:hover:not(:disabled) { background: #f2b200; }
 .mi-btn-white { background: #fff; color: #000; } .mi-btn-white:hover:not(:disabled) { background: #f1f1f1; }
 .mi-btn-green { background: var(--mi-green); } .mi-btn-green:hover:not(:disabled) { background: #2b8f47; }

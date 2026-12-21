@@ -1,71 +1,42 @@
-.orbit-splash {
-  position: fixed;
-  inset: 0;
-  z-index: 10000;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  pointer-events: none;
-  background: #f8f5ef;
-  color: #202124;
-  will-change: transform;
+/* Brand intro (see Splash.tsx). Navy-to-blue backdrop so every Google colour in the mark reads. */
+.intro { position: fixed; inset: 0; z-index: 10000; cursor: pointer; overflow: hidden; }
+.intro-defs { position: absolute; }
+
+.intro-half {
+  position: absolute; top: 0; bottom: 0; width: 50.2%; overflow: hidden;
+  background: radial-gradient(ellipse 70% 80% at 50% 46%, #1a3fae 0%, #0e2470 48%, #060f33 100%);
+  background-size: 100vw 100%;
 }
-.dark .orbit-splash {
-  background: #0b0c0e;
-  color: #f1eee7;
+.intro-half-l { left: 0; background-position: left top; }
+.intro-half-r { right: 0; background-position: right top; }
+.intro-glow {
+  position: absolute; top: 46%; width: 90vmin; height: 90vmin; margin: -45vmin 0 0 -45vmin; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, rgb(138 180 248 / 0.22), rgb(138 180 248 / 0) 65%);
 }
-.orbit-atmosphere {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  background:
-    radial-gradient(ellipse at 40% 48%, #e8f0fe 0%, transparent 38%),
-    radial-gradient(ellipse at 62% 52%, #e6f4ea 0%, transparent 36%),
-    radial-gradient(ellipse at 52% 64%, #fef7e0 0%, transparent 30%);
+.intro-half-l .intro-glow { left: 100%; }
+.intro-half-r .intro-glow { left: 0; }
+.intro-grain {
+  position: absolute; inset: -50%; opacity: 0.07; mix-blend-mode: overlay; pointer-events: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
-.dark .orbit-atmosphere {
-  background:
-    radial-gradient(ellipse at 40% 48%, #1d3155 0%, transparent 38%),
-    radial-gradient(ellipse at 62% 52%, #183c28 0%, transparent 36%),
-    radial-gradient(ellipse at 52% 64%, #403218 0%, transparent 30%);
+
+.intro-stage { position: absolute; left: 0; right: 0; top: 46%; height: 0; }
+.intro-br { position: absolute; left: 50%; top: 0; overflow: visible; filter: url(#intro-mb) drop-shadow(0 0.12em 0.2em rgb(0 0 0 / 0.35)); }
+.intro-br line { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+.intro-dot { position: absolute; left: 50%; top: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 24px rgb(255 255 255 / 0.55); }
+.intro-ring { position: absolute; left: 50%; top: 0; border-radius: 50%; border: 1.5px solid rgb(255 255 255 / 0.5); opacity: 0; }
+
+.intro-word, .intro-shine {
+  position: absolute; left: 50%; top: 0; translate: -50% -50%; white-space: nowrap;
+  font-family: 'Anton', 'Impact', sans-serif; font-weight: 400; font-size: clamp(52px, 9.5vw, 126px);
+  line-height: 1.12; letter-spacing: 0.02em; font-kerning: none; padding: 0.06em 0.02em;
 }
-.orbit-lockup {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-}
-.orbit-mark-wrap {
-  width: clamp(220px, 38vw, 460px);
-  aspect-ratio: 160 / 90;
-  transform-origin: center;
-}
-.orbit-mark-wrap svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.orbit-trail { fill: none; stroke-width: 1.1; stroke-linecap: round; opacity: 0; }
-.orbit-arm { stroke-width: 13.6; stroke-linecap: round; opacity: 0; }
-.orbit-word {
-  display: flex;
-  justify-content: center;
-  gap: 0.015em;
-  margin-top: clamp(4px, 1vw, 14px);
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  font-size: clamp(24px, 4vw, 56px);
-  font-weight: 600;
-  letter-spacing: -0.065em;
-  line-height: 1.12;
-  white-space: nowrap;
-}
-.orbit-word span { display: inline-block; opacity: 0; }
-.orbit-rule {
-  width: clamp(110px, 19vw, 240px);
-  height: 4px;
-  margin-top: 15px;
-  border-radius: 9px;
-  background: linear-gradient(90deg, #4285f4 25%, #ea4335 25% 50%, #fbbc04 50% 75%, #34a853 75%);
-  opacity: 0;
-}
-@media (max-height: 520px) {
-  .orbit-mark-wrap { width: min(32vw, 210px); }
-  .orbit-word { font-size: clamp(22px, 4vw, 44px); }
+.intro-word { display: flex; overflow: hidden; color: #f6f3ec; filter: drop-shadow(0 0.1em 0.18em rgb(0 0 0 / 0.4)); }
+.intro-word span { display: inline-block; will-change: transform; }
+.intro-word .is-y { color: #fbbc04; }
+.intro-shine {
+  color: transparent; opacity: 0;
+  background: linear-gradient(105deg, transparent 0 40%, rgb(255 255 255 / 0.85) 50%, transparent 60% 100%) no-repeat;
+  background-size: 250% 100%; background-position: 150% 0;
+  -webkit-background-clip: text; background-clip: text;
 }

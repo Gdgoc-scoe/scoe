@@ -103,7 +103,7 @@ function Dots({ className, style }: { className?: string; style?: CSSProperties 
   return <div className={cn('mi-dots', className)} style={style} aria-hidden="true" />
 }
 
-function Blob({ className, fill = 'rgb(52 168 83 / 0.35)', d = 'M0 120 C 180 20, 380 220, 560 110 S 900 40, 1000 160 L 1000 400 L 0 400 Z' }: { className?: string; fill?: string; d?: string }) {
+function Blob({ className, fill = 'rgb(138 180 248 / 0.35)', d = 'M0 120 C 180 20, 380 220, 560 110 S 900 40, 1000 160 L 1000 400 L 0 400 Z' }: { className?: string; fill?: string; d?: string }) {
   return (
     <svg className={cn('mi-blob', className)} viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
       <path d={d} fill={fill} />
@@ -177,7 +177,7 @@ function Intro({ joinUrl }: { joinUrl?: string }) {
     <section className="mi-indigo py-20 sm:py-28 overflow-hidden" aria-labelledby="mi-intro">
       <Dots className="w-[520px] h-[520px] -left-40 top-10" />
       <Dots className="w-[420px] h-[420px] right-0 bottom-0" />
-      <Blob className="w-full h-72 left-0 bottom-0" fill="rgb(52 168 83 / 0.25)" />
+      <Blob className="w-full h-72 left-0 bottom-0" fill="rgb(138 180 248 / 0.25)" />
       <div className="max-w-6xl mx-auto px-5 sm:px-10 grid gap-14 lg:grid-cols-[1.15fr_1fr] items-center">
         <div>
           <h2 id="mi-intro" className="mi-rise text-[clamp(2.4rem,6vw,4.6rem)]">
@@ -264,7 +264,7 @@ function NextEvent({ event, loading, joinUrl }: { event: EventCard | null | unde
           <div className="mt-10 h-72 rounded-3xl border-[3px] border-white/20 animate-pulse" />
         ) : event ? (
           <article className="mi-rise mt-10 grid lg:grid-cols-[1.1fr_1fr] rounded-3xl border-[3px] border-black bg-white text-black overflow-hidden shadow-[0_12px_0_#000,0_0_0_3px_#fff]" style={{ ['--d' as string]: '0.15s' }}>
-            <div className="relative min-h-56 bg-[#0f5132]">
+            <div className="relative min-h-56 bg-[#1d4fd6]">
               {banner ? <img src={banner} alt="" className="absolute inset-0 w-full h-full object-cover" /> : (
                 <div className="absolute inset-0 grid place-items-center"><Dots className="inset-0 !opacity-40 !z-0" /><GdgLogo className="relative w-28 h-28" /></div>
               )}
@@ -467,7 +467,7 @@ interface Slide { key: string; title: string; sub: string; img: string | null; b
 
 function Coverflow({ events }: { events: EventCard[] }) {
   const slides = useMemo<Slide[]>(() => [
-    ...events.map((e) => ({ key: `e${e.id}`, title: e.title, sub: `${fmtDate(e.starts_at)} · ${titleCase(e.category)}`, img: mediaUrl(e.banner_url), bg: '#0f5132', to: `/events/${e.slug}` })),
+    ...events.map((e) => ({ key: `e${e.id}`, title: e.title, sub: `${fmtDate(e.starts_at)} · ${titleCase(e.category)}`, img: mediaUrl(e.banner_url), bg: '#1d4fd6', to: `/events/${e.slug}` })),
     ...HIGHLIGHTS.map((h) => ({ key: h.src, title: h.label, sub: 'Chapter highlights', img: h.src, bg: h.bg })),
   ], [events])
   const [i, setI] = useState(0)
@@ -631,7 +631,7 @@ function HelpBubble({ url }: { url?: string }) {
         <span className="block mi-condensed text-lg">Ask Byte</span>
       </a>
       <span className="relative grid place-items-center w-14 h-14 rounded-full bg-white border-[3px] border-black shadow-[0_4px_0_#000]">
-        <svg viewBox="0 0 60 60" className="w-10 h-10" aria-hidden="true"><line x1="30" y1="10" x2="30" y2="2" stroke="#000" strokeWidth="3" /><circle cx="30" cy="3" r="3" fill="#ea4335" stroke="#000" strokeWidth="2" /><rect x="8" y="10" width="44" height="38" rx="13" fill="#e8ecff" stroke="#000" strokeWidth="3" /><rect x="14" y="20" width="32" height="18" rx="7" fill="#08341f" /><rect className="chr-blink" x="20" y="25" width="6" height="8" rx="1.5" fill="#fbbc04" /><rect className="chr-blink" x="34" y="25" width="6" height="8" rx="1.5" fill="#fbbc04" /></svg>
+        <svg viewBox="0 0 60 60" className="w-10 h-10" aria-hidden="true"><line x1="30" y1="10" x2="30" y2="2" stroke="#000" strokeWidth="3" /><circle cx="30" cy="3" r="3" fill="#ea4335" stroke="#000" strokeWidth="2" /><rect x="8" y="10" width="44" height="38" rx="13" fill="#e8ecff" stroke="#000" strokeWidth="3" /><rect x="14" y="20" width="32" height="18" rx="7" fill="#0e2470" /><rect className="chr-blink" x="20" y="25" width="6" height="8" rx="1.5" fill="#fbbc04" /><rect className="chr-blink" x="34" y="25" width="6" height="8" rx="1.5" fill="#fbbc04" /></svg>
         <span className="mi-help-ping absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-[#34a853] border-2 border-black" aria-hidden="true" />
       </span>
       <button type="button" onClick={() => setHidden(true)} aria-label="Hide help bubble" className="absolute -top-2 -left-2 grid place-items-center w-6 h-6 rounded-full bg-black text-white text-xs border-2 border-white">✕</button>
