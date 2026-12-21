@@ -421,9 +421,9 @@ function EarnPrizes() {
           <PixelSprite name={f.n} size={f.s} />
         </span>
       ))}
-      <BigCoin className="gs-depth absolute -left-10 top-[18%] w-40 sm:w-56 blur-[6px] opacity-90 z-0" style={{ ['--speed' as string]: '-0.5' }} />
-      <BigCoin className="gs-depth absolute -right-8 top-[48%] w-32 sm:w-44 blur-[3px] rotate-12 z-0" style={{ ['--speed' as string]: '-0.25' }} />
-      <BigCoin className="gs-depth absolute left-[3%] -bottom-24 w-36 sm:w-48 blur-[9px] -rotate-12 z-30" style={{ ['--speed' as string]: '-0.8' }} />
+      <BigCoin className="gs-depth absolute -left-10 top-[18%] w-20 blur-[2px] z-20 sm:w-56 sm:blur-[6px] sm:z-0 opacity-90" style={{ ['--speed' as string]: '-0.5' }} />
+      <BigCoin className="gs-depth absolute -right-10 top-[48%] w-20 blur-[1px] z-20 sm:-right-8 sm:w-44 sm:blur-[3px] sm:z-0 rotate-12" style={{ ['--speed' as string]: '-0.25' }} />
+      <BigCoin className="gs-depth absolute -left-10 -bottom-24 w-20 blur-[3px] sm:left-[3%] sm:w-48 sm:blur-[9px] -rotate-12 z-30" style={{ ['--speed' as string]: '-0.8' }} />
       <div className="relative max-w-5xl mx-auto px-5 sm:px-10 text-center">
         <div className="gs-jet mx-auto w-64 sm:w-80 mb-4 drop-shadow-[0_10px_0_rgba(0,0,0,0.35)]" aria-hidden="true"><img src="/images/characters/artist.webp" alt="" className="mi-idle w-full h-auto" width={782} height={839} loading="lazy" decoding="async" /></div>
         <h2 id="mi-earn" className="mi-rise mi-display text-[clamp(2.8rem,8vw,6.4rem)]">Earn points,<br />win <em className="text-[#fbbc04]">exclusive</em><br />prizes.</h2>
