@@ -4,11 +4,9 @@ import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 
 import { CenteredPageHeader } from '../components/ui/PageHeaders'
-import { SlideArt } from '../components/home/SlideArt'
 import { MemberModal } from '../components/ui/MemberModal'
 
-import { useEvents, useSite } from '../lib/queries'
-import { mediaUrl } from '../lib/api'
+import { useSite } from '../lib/queries'
 import { chapter, mission } from '../data/site'
 import {
   domains,
@@ -18,8 +16,6 @@ import {
   type Member,
   type DomainKey,
 } from '../data/team'
-import { fmtDate, titleCase } from '../lib/format'
-import type { ActivityKey } from '../data/site'
 import { cn } from '../lib/cn'
 
 const GOOGLE = [
@@ -30,27 +26,6 @@ const GOOGLE = [
   ['l', '#34a853'],
   ['e', '#ea4335'],
 ] as const
-
-const TONES = [
-  {
-    chip: 'bg-[#e8f0fe] text-[#1a73e8] dark:bg-[#1f3354] dark:text-[#8ab4f8]',
-    dot: '#4285f4',
-  },
-  {
-    chip: 'bg-[#fce8e6] text-[#d93025] dark:bg-[#4a1f1c] dark:text-[#f28b82]',
-    dot: '#ea4335',
-  },
-  {
-    chip: 'bg-[#fef7e0] text-[#b06000] dark:bg-[#43360f] dark:text-[#fdd663]',
-    dot: '#fbbc05',
-  },
-  {
-    chip: 'bg-[#e6f4ea] text-[#188038] dark:bg-[#173d24] dark:text-[#81c995]',
-    dot: '#34a853',
-  },
-]
-
-const ARTS: ActivityKey[] = ['lead', 'learn', 'build', 'connect']
 
 const TEAM_ORDER: DomainKey[] = [
   'technical',
@@ -64,12 +39,12 @@ const TEAM_FILTERS: {
   label: string
   color: string
 }[] = [
-    { key: 'all', label: 'All Teams', color: '#4285f4' },
-    { key: 'technical', label: 'Technical & Innovation', color: '#ea4335' },
-    { key: 'creative', label: 'Creative & Media', color: '#4285f4' },
-    { key: 'community', label: 'Community & Growth', color: '#34a853' },
-    { key: 'events', label: 'Events & Operations', color: '#fbbc04' },
-  ]
+  { key: 'all', label: 'All Teams', color: '#4285f4' },
+  { key: 'technical', label: 'Technical & Innovation', color: '#ea4335' },
+  { key: 'creative', label: 'Creative & Media', color: '#4285f4' },
+  { key: 'community', label: 'Community & Growth', color: '#34a853' },
+  { key: 'events', label: 'Events & Operations', color: '#fbbc04' },
+]
 
 /* Reusable profile image */
 
@@ -94,15 +69,13 @@ function ProfileImage({
     'Vaishnavi Khairnar': '50% 110%',
 
     // Events & Operations
-    'Tanishka Akolkar': '50% 110%'
+    'Tanishka Akolkar': '50% 110%',
   }
 
-  // Individual zoom levels
   const imageScales: Record<string, number> = {
     'Swarali Joshi': 0.95,
     'Vedant Suryawanshi': 0.95,
     'Himanshu Pandiya': 0.95,
-
   }
 
   return (
@@ -327,8 +300,6 @@ function TeamSection({
       id={`team-${teamKey}`}
       className="scroll-mt-24"
     >
-      {/* Team heading */}
-
       <div className="flex items-center gap-3 mb-6">
         <div
           className="w-1.5 h-10 rounded-full"
@@ -350,12 +321,7 @@ function TeamSection({
         </span>
       </div>
 
-      {/* Lead left / Members right */}
-
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-stretch">
-
-        {/* Left: Team lead */}
-
         <div className="lg:col-span-4 self-center">
           {teamLead ? (
             <TeamLeadCard
@@ -371,8 +337,6 @@ function TeamSection({
             </div>
           )}
         </div>
-
-        {/* Right: Team members */}
 
         <div className="lg:col-span-8">
           {otherMembers.length > 0 ? (
@@ -399,22 +363,17 @@ function TeamSection({
   )
 }
 
+/* About page */
+
 export function AboutPage() {
   const [open, setOpen] = useState<Member | null>(null)
-
-  // Team filter state
   const [activeTab, setActiveTab] = useState<'all' | DomainKey>('all')
 
-  const ev = useEvents({})
   const site = useSite()
 
   const whatsapp = site.data?.social.find(
     (s) => s.platform === 'whatsapp',
   )?.url
-
-  const timeline = [...(ev.data ?? [])].sort(
-    (a, b) => a.starts_at.localeCompare(b.starts_at),
-  )
 
   const visibleTeams =
     activeTab === 'all'
@@ -448,64 +407,6 @@ export function AboutPage() {
         }
         subtitle={chapter.intro}
       />
-
-      {/* Vision and mission */}
-
-      <section className="max-w-5xl mx-auto px-4 sm:px-6 pb-16">
-        <div className="reveal rounded-[28px] border-2 border-neutral-900 dark:border-neutral-600 bg-surface p-6 sm:p-10">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-accent">
-            Our vision
-          </p>
-
-          <p className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-ink leading-snug">
-            {chapter.vision}
-          </p>
-
-          <p className="mt-2 text-sm text-ink-2">
-            {chapter.tagline}
-          </p>
-
-          <ol className="mt-6 grid sm:grid-cols-2 gap-3">
-            {mission.map((m, i) => {
-              const [head, ...rest] = m.split(' — ')
-
-              return (
-                <li
-                  key={m}
-                  className="flex gap-3 rounded-2xl border border-line p-4"
-                >
-                  <span
-                    className="w-8 h-8 rounded-full text-white text-sm font-black flex items-center justify-center shrink-0"
-                    style={{
-                      backgroundColor: [
-                        '#ea4335',
-                        '#fbbc05',
-                        '#34a853',
-                        '#4285f4',
-                        '#94a3b8',
-                      ][i],
-                    }}
-                  >
-                    {i + 1}
-                  </span>
-
-                  <span className="text-sm text-ink-2 leading-relaxed">
-                    {rest.length ? (
-                      <>
-                        <b className="text-ink">{head}</b>
-                        {' — '}
-                        {rest.join(' — ')}
-                      </>
-                    ) : (
-                      m
-                    )}
-                  </span>
-                </li>
-              )
-            })}
-          </ol>
-        </div>
-      </section>
 
       {/* Team section */}
 
@@ -563,8 +464,6 @@ export function AboutPage() {
             Select a team to explore its lead and members.
           </p>
 
-          {/* Interactive filter pills */}
-
           <div className="flex flex-wrap gap-2 mt-5">
             {TEAM_FILTERS.map((filter) => {
               const isActive = activeTab === filter.key
@@ -584,9 +483,9 @@ export function AboutPage() {
                   style={
                     isActive
                       ? {
-                        backgroundColor: filter.color,
-                        borderColor: filter.color,
-                      }
+                          backgroundColor: filter.color,
+                          borderColor: filter.color,
+                        }
                       : undefined
                   }
                 >
@@ -608,103 +507,65 @@ export function AboutPage() {
             />
           ))}
         </div>
-
       </section>
 
-      {/* Journey timeline */}
+      {/* Our vision and mission - moved here instead of timeline */}
 
-      {timeline.length > 0 && (
-        <section className="relative max-w-5xl mx-auto px-4 sm:px-6 pb-16 sm:pb-24">
-          <h2 className="text-center text-3xl sm:text-4xl font-black tracking-tight text-ink mb-12">
-            On the calendar
-          </h2>
+      <section className="max-w-5xl mx-auto px-4 sm:px-6 pb-16 sm:pb-24">
+        <div className="reveal rounded-[28px] border-2 border-neutral-900 dark:border-neutral-600 bg-surface p-6 sm:p-10">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-accent">
+            Our vision
+          </p>
 
-          <div
-            className="absolute left-6 sm:left-1/2 top-28 bottom-16 w-px sm:-translate-x-1/2 bg-linear-to-b from-[#4285f4] via-[#fbbc05] to-[#34a853] opacity-70"
-            aria-hidden="true"
-          />
+          <p className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-ink leading-snug">
+            {chapter.vision}
+          </p>
 
-          <ol className="flex flex-col gap-14 sm:gap-20">
-            {timeline.map((e, i) => {
-              const flip = i % 2 === 1
-              const tone = TONES[i % TONES.length]!
+          <p className="mt-2 text-sm text-ink-2">
+            {chapter.tagline}
+          </p>
+
+          <ol className="mt-6 grid sm:grid-cols-2 gap-3">
+            {mission.map((m, i) => {
+              const [head, ...rest] = m.split(' — ')
 
               return (
                 <li
-                  key={e.id}
-                  className="relative grid sm:grid-cols-2 gap-6 sm:gap-16 items-center pl-10 sm:pl-0"
+                  key={m}
+                  className="flex gap-3 rounded-2xl border border-line p-4"
                 >
                   <span
-                    className="absolute left-6 sm:left-1/2 top-8 sm:top-1/2 -translate-x-1/2 sm:-translate-y-1/2 w-4 h-4 rounded-full border-[3px] border-white dark:border-[#0b0c0e] shadow-[0_0_0_1.5px_currentColor]"
+                    className="w-8 h-8 rounded-full text-white text-sm font-black flex items-center justify-center shrink-0"
                     style={{
-                      backgroundColor: tone.dot,
-                      color: tone.dot,
+                      backgroundColor: [
+                        '#ea4335',
+                        '#fbbc05',
+                        '#34a853',
+                        '#4285f4',
+                        '#94a3b8',
+                      ][i],
                     }}
-                    aria-hidden="true"
-                  />
-
-                  <div
-                    className={cn(
-                      flip ? 'reveal-right sm:order-2' : 'reveal-left',
-                      'relative',
-                    )}
                   >
-                    <Link
-                      to={`/events/${e.slug}`}
-                      className="block relative aspect-[16/11] rounded-[22px] overflow-hidden shadow-[0_14px_40px_rgba(32,33,36,0.12)] border border-line"
-                    >
-                      {e.banner_url ? (
-                        <img
-                          src={mediaUrl(e.banner_url)!}
-                          alt=""
-                          className="w-full h-full object-cover"
-                          loading="lazy"
-                        />
-                      ) : (
-                        <SlideArt
-                          kind={ARTS[i % ARTS.length]!}
-                        />
-                      )}
+                    {i + 1}
+                  </span>
 
-                      <span className="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-white/90 text-[10px] font-bold text-neutral-700">
-                        {String(i + 1).padStart(2, '0')}
-                      </span>
-                    </Link>
-                  </div>
-
-                  <div
-                    className={cn(
-                      flip
-                        ? 'reveal-left sm:order-1 sm:text-right sm:items-end'
-                        : 'reveal-right',
-                      'flex flex-col items-start',
+                  <span className="text-sm text-ink-2 leading-relaxed">
+                    {rest.length ? (
+                      <>
+                        <b className="text-ink">{head}</b>
+                        {' — '}
+                        {rest.join(' — ')}
+                      </>
+                    ) : (
+                      m
                     )}
-                  >
-                    <span
-                      className={cn(
-                        'px-3 py-1 rounded-full text-[10.5px] font-bold uppercase tracking-wider',
-                        tone.chip,
-                      )}
-                    >
-                      {e.is_tentative
-                        ? 'Proposed'
-                        : titleCase(e.category)}
-                    </span>
-
-                    <h3 className="mt-3 text-2xl sm:text-[32px] font-bold tracking-tight text-ink leading-tight">
-                      {fmtDate(e.starts_at)} – {e.title}
-                    </h3>
-
-                    <p className="mt-3 text-sm text-ink-2 leading-relaxed max-w-md">
-                      {e.summary}
-                    </p>
-                  </div>
+                  </span>
                 </li>
               )
             })}
           </ol>
-        </section>
-      )}
+        </div>
+      </section>
 
       {/* Community CTA */}
 

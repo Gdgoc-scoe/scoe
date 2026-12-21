@@ -100,6 +100,7 @@ export const members: Member[] = [
     name: 'Swarali Joshi',
     role: 'Organiser',
     domain: 'organizers',
+    year: '2nd Year • ENTC Engineering',
     bio: 'Helping guide the chapter, its initiatives and community activities.',
     photo: '/images/team/organisers/Swarali.jpeg'
   },
@@ -107,6 +108,7 @@ export const members: Member[] = [
     name: 'Vedant Suryawanshi',
     role: 'Organiser',
     domain: 'organizers',
+    year: '2nd Year • Computer Engineering',
     bio: 'Working with the core team to support the chapter and its activities.',
     photo: '/images/team/organisers/Vedant.jpeg'
   },
@@ -114,6 +116,7 @@ export const members: Member[] = [
     name: 'Himanshu Pandiya',
     role: 'Organiser',
     domain: 'organizers',
+    year: '3rd Year • ENTC Engineering',
     bio: 'Supporting the growth and overall direction of the chapter.',
     photo: '/images/team/organisers/Himanshu.jpeg'
   },
@@ -125,6 +128,7 @@ export const members: Member[] = [
     role: 'Creative & Media Lead',
     domain: 'creative',
     isLead: true,
+    year: '2nd Year • Computer Engineering',
     bio: 'Leads creative communication, media and visual storytelling.',
     photo: '/images/team/creative/Vadeant.jpeg'
   },
@@ -178,6 +182,7 @@ export const members: Member[] = [
     role: 'Community & Growth Lead',
     domain: 'community',
     isLead: true,
+    year: '2nd Year • Computer Engineering',
     bio: 'Leads community engagement, outreach and growth initiatives.',
     photo: '/images/team/cummunity/AnushkaAher .jpeg'
   },
@@ -231,6 +236,7 @@ export const members: Member[] = [
     role: 'Technical & Developers Program Lead',
     domain: 'technical',
     isLead: true,
+    year: '3rd Year • Computer Engineering',
     bio: 'Leads the Technical & Innovation domain and the chapter’s developer programs.',
     photo: '/images/team/technical/AryanB.jpeg'
 
@@ -278,6 +284,7 @@ export const members: Member[] = [
     role: 'Events & Operations Lead',
     domain: 'events',
     isLead: true,
+    year: '2nd Year • Computer Engineering',
     bio: 'Leads event planning, execution and team operations.',
     photo: '/images/team/events/Samarth.jpeg'
   },
