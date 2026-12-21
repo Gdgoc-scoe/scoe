@@ -1,0 +1,634 @@
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
+
+/* When ArenaLayout mounts — hide campus chrome bleed */
+html.arena-mode,
+html.arena-mode body {
+  background: #07070e;
+}
+
+.arena-retro {
+  --px-bg: #07070e;
+  --px-panel: #12121c;
+  --px-border: #3d3d5c;
+  --px-cyan: #33e0ff;
+  --px-pink: #ff4d9e;
+  --px-yellow: #ffe566;
+  --px-green: #5cff8d;
+  --px-red: #ff5c5c;
+  --px-muted: #8b8ba7;
+  --px-white: #f4f4ff;
+  font-family: 'VT323', monospace;
+  color: var(--px-white);
+}
+
+/* ---- Full Arena world shell ------------------------------------------------ */
+
+.arena-world {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  min-height: 100vh;
+  overflow-x: hidden;
+  background: var(--px-bg);
+}
+
+.arena-sky {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(51, 224, 255, 0.14), transparent 55%),
+    radial-gradient(ellipse 60% 40% at 85% 20%, rgba(255, 77, 158, 0.1), transparent 50%),
+    radial-gradient(ellipse 50% 35% at 10% 70%, rgba(255, 229, 102, 0.06), transparent 45%),
+    #07070e;
+}
+
+.arena-stars {
+  position: absolute;
+  inset: -20%;
+  background-image:
+    radial-gradient(1px 1px at 10% 20%, rgba(255, 255, 255, 0.9), transparent),
+    radial-gradient(1px 1px at 30% 60%, rgba(51, 224, 255, 0.8), transparent),
+    radial-gradient(1.5px 1.5px at 70% 30%, rgba(255, 255, 255, 0.75), transparent),
+    radial-gradient(1px 1px at 90% 80%, rgba(255, 77, 158, 0.7), transparent),
+    radial-gradient(1px 1px at 50% 50%, rgba(255, 229, 102, 0.6), transparent),
+    radial-gradient(1px 1px at 15% 85%, rgba(255, 255, 255, 0.5), transparent),
+    radial-gradient(1.5px 1.5px at 60% 10%, rgba(255, 255, 255, 0.85), transparent),
+    radial-gradient(1px 1px at 40% 40%, rgba(92, 255, 141, 0.55), transparent);
+  background-size: 220px 220px;
+  opacity: 0.55;
+  animation: arena-drift 80s linear infinite;
+}
+.arena-stars-b {
+  background-size: 340px 340px;
+  opacity: 0.35;
+  animation-duration: 120s;
+  animation-direction: reverse;
+}
+@keyframes arena-drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-220px, -120px, 0);
+  }
+}
+
+.arena-nebula {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 30% 40%, rgba(51, 224, 255, 0.07), transparent 35%),
+    radial-gradient(circle at 70% 55%, rgba(255, 77, 158, 0.08), transparent 40%);
+  animation: arena-nebula-pulse 8s ease-in-out infinite;
+}
+@keyframes arena-nebula-pulse {
+  0%,
+  100% {
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.arena-floor {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: -5%;
+  height: 42%;
+  background:
+    linear-gradient(to top, rgba(7, 7, 14, 0.95) 0%, transparent 70%),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0,
+      transparent 48px,
+      rgba(51, 224, 255, 0.08) 48px,
+      rgba(51, 224, 255, 0.08) 49px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      transparent 0,
+      transparent 48px,
+      rgba(51, 224, 255, 0.06) 48px,
+      rgba(51, 224, 255, 0.06) 49px
+    );
+  transform: perspective(420px) rotateX(58deg);
+  transform-origin: center bottom;
+  opacity: 0.55;
+  mask-image: linear-gradient(to top, black 20%, transparent 95%);
+}
+
+.arena-orbs {
+  position: absolute;
+  inset: 0;
+}
+.arena-orb {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  image-rendering: pixelated;
+  background: var(--px-cyan);
+  box-shadow: 0 0 12px var(--px-cyan);
+  animation: arena-float 6s ease-in-out infinite;
+}
+.arena-orb-1 {
+  top: 18%;
+  left: 12%;
+  background: var(--px-pink);
+  box-shadow: 0 0 14px var(--px-pink);
+}
+.arena-orb-2 {
+  top: 28%;
+  right: 14%;
+  width: 8px;
+  height: 8px;
+  animation-delay: -2s;
+  background: var(--px-yellow);
+  box-shadow: 0 0 12px var(--px-yellow);
+}
+.arena-orb-3 {
+  bottom: 35%;
+  left: 22%;
+  width: 6px;
+  height: 6px;
+  animation-delay: -4s;
+  background: var(--px-green);
+  box-shadow: 0 0 10px var(--px-green);
+}
+@keyframes arena-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-18px);
+  }
+}
+
+.arena-crt {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.025) 0px,
+    rgba(255, 255, 255, 0.025) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  opacity: 0.5;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+.arena-chrome {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 3px solid rgba(61, 61, 92, 0.65);
+  background: rgba(7, 7, 14, 0.72);
+  backdrop-filter: blur(10px);
+}
+.arena-chrome-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  text-align: center;
+}
+
+.arena-stage {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 3.5rem;
+}
+
+/* Boot overlay */
+.arena-boot {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  background: rgba(4, 4, 10, 0.92);
+  animation: arena-boot-fade 0.35s ease 1.05s forwards;
+}
+.arena-boot-panel {
+  padding: 2rem 1.75rem;
+  text-align: center;
+  max-width: 22rem;
+  width: calc(100% - 2rem);
+}
+.arena-boot-bar {
+  height: 12px;
+  border: 3px solid #000;
+  background: #0a0a12;
+  overflow: hidden;
+  box-shadow: 3px 3px 0 #000;
+}
+.arena-boot-bar span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, var(--px-cyan), var(--px-pink), var(--px-yellow));
+  animation: arena-boot-fill 1.15s steps(12) forwards;
+}
+@keyframes arena-boot-fill {
+  to {
+    width: 100%;
+  }
+}
+@keyframes arena-boot-fade {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+/* ---- Gate / join cabinet --------------------------------------------------- */
+
+.arena-gate {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding-top: 0.5rem;
+}
+.arena-gate-hero {
+  text-align: center;
+  margin-bottom: 1.75rem;
+}
+.arena-hero-title {
+  font-size: clamp(1.6rem, 8vw, 3.2rem);
+  line-height: 1.35;
+  color: var(--px-white);
+  text-shadow:
+    4px 4px 0 #000,
+    0 0 24px rgba(51, 224, 255, 0.35);
+}
+.arena-hero-glitch {
+  position: relative;
+  display: inline-block;
+  color: var(--px-cyan);
+  animation: arena-title-pulse 3.2s ease-in-out infinite;
+}
+.arena-hero-glitch::before,
+.arena-hero-glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  opacity: 0.55;
+  pointer-events: none;
+}
+.arena-hero-glitch::before {
+  color: var(--px-pink);
+  transform: translate(2px, -1px);
+  animation: arena-glitch-a 4s steps(2) infinite;
+}
+.arena-hero-glitch::after {
+  color: var(--px-yellow);
+  transform: translate(-2px, 1px);
+  animation: arena-glitch-b 3.4s steps(2) infinite;
+}
+@keyframes arena-title-pulse {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 6px rgba(51, 224, 255, 0.35));
+  }
+  50% {
+    filter: drop-shadow(0 0 16px rgba(51, 224, 255, 0.65));
+  }
+}
+@keyframes arena-glitch-a {
+  0%,
+  92%,
+  100% {
+    clip-path: inset(0 0 0 0);
+    opacity: 0;
+  }
+  93% {
+    opacity: 0.7;
+    clip-path: inset(10% 0 60% 0);
+  }
+  95% {
+    opacity: 0.5;
+    clip-path: inset(40% 0 20% 0);
+  }
+}
+@keyframes arena-glitch-b {
+  0%,
+  88%,
+  100% {
+    opacity: 0;
+  }
+  89% {
+    opacity: 0.55;
+    clip-path: inset(55% 0 5% 0);
+  }
+}
+
+.arena-cabinet {
+  position: relative;
+  padding: 1.5rem 1.25rem 1.25rem;
+  overflow: hidden;
+}
+.arena-cabinet-bezel {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+.arena-cabinet-bezel span {
+  width: 10px;
+  height: 10px;
+  border: 2px solid #000;
+  box-shadow: 1px 1px 0 #000;
+}
+.arena-cabinet-bezel span:nth-child(1) {
+  background: var(--px-red);
+}
+.arena-cabinet-bezel span:nth-child(2) {
+  background: var(--px-yellow);
+}
+.arena-cabinet-bezel span:nth-child(3) {
+  background: var(--px-green);
+}
+
+.arena-code-input {
+  font-size: clamp(1.6rem, 6vw, 2.2rem) !important;
+  letter-spacing: 0.35em !important;
+}
+
+.arena-cabinet-marquee {
+  margin-top: 1.25rem;
+  overflow: hidden;
+  border-top: 2px solid var(--px-border);
+  padding-top: 0.75rem;
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+.arena-marquee-track {
+  display: flex;
+  width: max-content;
+  gap: 0;
+  font-size: 1.15rem;
+  color: var(--px-muted);
+  animation: arena-marquee 18s linear infinite;
+  white-space: nowrap;
+}
+@keyframes arena-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Soften campus SignInPrompt cards inside arcade shell */
+.arena-sign-in a,
+.arena-sign-in button {
+  border-radius: 0 !important;
+}
+
+/* ---- Shared pixel UI ------------------------------------------------------- */
+
+.arena-retro .arena-content {
+  position: relative;
+}
+
+.arena-retro .px-title {
+  font-family: 'Press Start 2P', monospace;
+  letter-spacing: 0.04em;
+  line-height: 1.6;
+}
+
+.arena-retro .px-panel {
+  background: rgba(18, 18, 28, 0.92);
+  border: 4px solid var(--px-border);
+  box-shadow:
+    0 0 0 2px #000,
+    6px 6px 0 #000;
+  backdrop-filter: blur(6px);
+}
+
+.arena-retro .px-panel-glow {
+  box-shadow:
+    0 0 0 2px #000,
+    6px 6px 0 #000,
+    0 0 28px rgba(51, 224, 255, 0.28),
+    0 0 60px rgba(255, 77, 158, 0.12);
+  border-color: var(--px-cyan);
+  animation: px-glow-pulse 3.6s ease-in-out infinite;
+}
+
+@keyframes px-glow-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px #000,
+      6px 6px 0 #000,
+      0 0 22px rgba(51, 224, 255, 0.22),
+      0 0 48px rgba(255, 77, 158, 0.08);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px #000,
+      6px 6px 0 #000,
+      0 0 36px rgba(51, 224, 255, 0.38),
+      0 0 70px rgba(255, 77, 158, 0.18);
+  }
+}
+
+.arena-fade-up {
+  animation: arena-fade-up 0.5s ease-out both;
+}
+@keyframes arena-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.arena-retro .px-btn {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 10px;
+  line-height: 1.4;
+  padding: 12px 16px;
+  border: 3px solid #000;
+  background: var(--px-yellow);
+  color: #111;
+  box-shadow: 4px 4px 0 #000;
+  cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+  text-decoration: none;
+  display: inline-block;
+  text-align: center;
+}
+.arena-retro .px-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 #000;
+}
+.arena-retro .px-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 #000;
+}
+.arena-retro .px-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.arena-retro .px-btn-cyan {
+  background: var(--px-cyan);
+}
+.arena-retro .px-btn-pink {
+  background: var(--px-pink);
+  color: #fff;
+}
+.arena-retro .px-btn-ghost {
+  background: transparent;
+  color: var(--px-white);
+  border-color: var(--px-border);
+  box-shadow: 3px 3px 0 #000;
+}
+
+.arena-retro .px-input {
+  font-family: 'VT323', monospace;
+  font-size: 1.35rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  text-align: center;
+  width: 100%;
+  padding: 14px 12px;
+  background: rgba(7, 7, 14, 0.9);
+  color: var(--px-cyan);
+  border: 3px solid var(--px-border);
+  outline: none;
+}
+.arena-retro .px-input:focus {
+  border-color: var(--px-cyan);
+  box-shadow: 0 0 0 2px rgba(51, 224, 255, 0.35);
+}
+
+.arena-retro .px-textarea {
+  font-family: 'VT323', monospace;
+  font-size: 1.2rem;
+  width: 100%;
+  min-height: 100px;
+  padding: 12px;
+  background: rgba(7, 7, 14, 0.9);
+  color: var(--px-white);
+  border: 3px solid var(--px-border);
+  outline: none;
+  resize: vertical;
+}
+.arena-retro .px-textarea:focus {
+  border-color: var(--px-pink);
+}
+
+.arena-retro .px-drop {
+  border: 3px dashed var(--px-border);
+  background: rgba(7, 7, 14, 0.65);
+  padding: 1.25rem;
+  text-align: center;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.arena-retro .px-drop:hover {
+  border-color: var(--px-cyan);
+  background: rgba(51, 224, 255, 0.06);
+}
+
+.arena-retro .px-blink {
+  animation: px-blink 1.1s steps(2, start) infinite;
+}
+@keyframes px-blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+.arena-retro .px-scan {
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.03) 0px,
+    rgba(255, 255, 255, 0.03) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+.arena-retro .px-pixel-border {
+  border: 4px solid var(--px-yellow);
+  box-shadow:
+    inset 0 0 0 2px #000,
+    0 0 0 2px #000;
+}
+
+.arena-retro .px-timer {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(1.4rem, 5vw, 2.4rem);
+  color: var(--px-yellow);
+  text-shadow: 3px 3px 0 #000;
+  animation: px-timer-tick 1s steps(1) infinite;
+}
+@keyframes px-timer-tick {
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.arena-retro table.px-board {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1.25rem;
+}
+.arena-retro table.px-board th,
+.arena-retro table.px-board td {
+  border-bottom: 2px solid var(--px-border);
+  padding: 10px 8px;
+  text-align: left;
+}
+.arena-retro table.px-board tr.me {
+  background: rgba(51, 224, 255, 0.12);
+  color: var(--px-cyan);
+}
+
+.arena-retro .px-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.75rem;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  background: rgba(12, 13, 20, 0.55);
+  backdrop-filter: blur(8px);
+  font-size: 1.05rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arena-stars,
+  .arena-nebula,
+  .arena-orb,
+  .arena-marquee-track,
+  .arena-hero-glitch,
+  .arena-hero-glitch::before,
+  .arena-hero-glitch::after,
+  .px-panel-glow,
+  .arena-boot-bar span,
+  .arena-fade-up {
+    animation: none !important;
+  }
+  .arena-boot {
+    display: none;
+  }
+}

@@ -6,6 +6,7 @@ from app.models.arena import Activity, ActivityKind, Option, Question, Submissio
 from app.models.scoring import Achievement, PointsEntry, UserAchievement
 from app.models.content import Announcement, Resource, SiteSetting, SocialLink, Stat
 from app.models.rewards import Redemption, RedemptionStatus, Reward
+from app.models.live_room import LiveRoom, LiveRoomMember, LiveRoundSubmission, RoomPhase, RoomSubphase
 
 __all__ = [
     "Achievement",
@@ -14,6 +15,9 @@ __all__ = [
     "Announcement",
     "Event",
     "EventImage",
+    "LiveRoom",
+    "LiveRoomMember",
+    "LiveRoundSubmission",
     "OAuthAccount",
     "Option",
     "PointsEntry",
@@ -24,6 +28,8 @@ __all__ = [
     "Resource",
     "Reward",
     "Role",
+    "RoomPhase",
+    "RoomSubphase",
     "SiteSetting",
     "SocialLink",
     "Stat",

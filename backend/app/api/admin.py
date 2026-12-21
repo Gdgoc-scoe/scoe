@@ -4,6 +4,7 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Query, UploadFile
+from fastapi.responses import Response
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import selectinload
 
@@ -12,6 +13,7 @@ from app.core.errors import bad_request, conflict, not_found
 from app.models.arena import Activity, Question, Submission, SubmissionStatus
 from app.models.content import Announcement, Resource, SocialLink, Stat
 from app.models.event import Event, EventImage, Registration
+from app.models.live_room import LiveRoom
 from app.models.rewards import Redemption, RedemptionStatus
 from app.models.scoring import Achievement
 from app.models.user import Role, User
@@ -24,8 +26,13 @@ from app.schemas.content import (
 from app.schemas.cleanup import DeleteImpact, Deleted
 from app.schemas.event import EventAdmin, EventIn, ImageIn, Registrant
 from app.schemas.leaderboard import ProfileStats
+from app.schemas.live_room import (
+    LiveRoomAdmin, LiveRoomCreate, LiveRoomUpdate, LiveSubmissionAdmin, PhaseUpdate, ScoreIn,
+)
 from app.schemas.user import AdminUserRow, RoleUpdate
-from app.services import arena_service, cleanup_service, content_service, event_service, scoring_service, storage
+from app.services import (
+    arena_service, cleanup_service, content_service, event_service, live_room_service, scoring_service, storage, test_users,
+)
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -34,7 +41,11 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 
 
 @router.post("/uploads", response_model=dict)
-async def upload(file: UploadFile, _: Organizer, folder: Annotated[str, Query(pattern="^(banners|gallery|resources)$")] = "banners") -> dict:
+async def upload(
+    file: UploadFile,
+    _: Organizer,
+    folder: Annotated[str, Query(pattern="^(banners|gallery|resources|live)$")] = "banners",
+) -> dict:
     return {"url": storage.save_image(await file.read(), folder)}
 
 
@@ -323,7 +334,79 @@ def overview(db: DB, _: Organizer) -> dict:
         "published_events": count(Event, Event.is_published.is_(True)),
         "activities": count(Activity),
         "live_activities": count(Activity, Activity.is_active.is_(True)),
+        "live_rooms": count(LiveRoom),
         "pending_submissions": count(Submission, Submission.status == SubmissionStatus.submitted),
         "registrations": count(Registration),
         "pending_redemptions": count(Redemption, Redemption.status == RedemptionStatus.pending),
     }
+
+
+# ---- live arena rooms -------------------------------------------------------------
+
+
+@router.get("/live/rooms", response_model=list[LiveRoomAdmin])
+def live_rooms(db: DB, _: Organizer) -> list[LiveRoomAdmin]:
+    return [live_room_service.to_admin(db, r) for r in live_room_service.list_rooms(db)]
+
+
+@router.post("/live/rooms", response_model=LiveRoomAdmin, status_code=201)
+def create_live_room(data: LiveRoomCreate, db: DB, _: Organizer) -> LiveRoomAdmin:
+    return live_room_service.to_admin(db, live_room_service.create_room(db, data))
+
+
+@router.patch("/live/rooms/{room_id}", response_model=LiveRoomAdmin)
+def patch_live_room(room_id: int, data: LiveRoomUpdate, db: DB, _: Organizer) -> LiveRoomAdmin:
+    return live_room_service.to_admin(db, live_room_service.update_room(db, room_id, data))
+
+
+@router.post("/live/rooms/{room_id}/phase", response_model=LiveRoomAdmin)
+def set_live_phase(room_id: int, data: PhaseUpdate, db: DB, _: Organizer) -> LiveRoomAdmin:
+    return live_room_service.to_admin(db, live_room_service.set_phase(db, room_id, data))
+
+
+@router.post("/live/rooms/{room_id}/score", response_model=LiveRoomAdmin)
+def score_live(room_id: int, data: ScoreIn, db: DB, _: Organizer) -> LiveRoomAdmin:
+    return live_room_service.to_admin(db, live_room_service.score_submission(db, room_id, data))
+
+
+@router.get("/live/rooms/{room_id}/submissions", response_model=list[LiveSubmissionAdmin])
+def live_submissions(
+    room_id: int,
+    db: DB,
+    _: Organizer,
+    round_key: Annotated[str | None, Query(max_length=40)] = None,
+) -> list[LiveSubmissionAdmin]:
+    return live_room_service.list_submissions(db, room_id, round_key)
+
+
+@router.get("/live/rooms/{room_id}/submissions/zip")
+def live_submissions_zip(
+    room_id: int,
+    db: DB,
+    _: Organizer,
+    round_key: Annotated[str | None, Query(max_length=40)] = None,
+) -> Response:
+    """Download all player uploads for a room (or one round) as a named ZIP for offline judging."""
+    data, filename = live_room_service.build_submissions_zip(db, room_id, round_key)
+    return Response(
+        content=data,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.delete("/live/rooms/{room_id}", response_model=Message)
+def delete_live_room(room_id: int, db: DB, _: Organizer) -> Message:
+    live_room_service.delete_room(db, room_id)
+    return Message(message="Room deleted")
+
+
+@router.get("/live/test-users", response_model=list[dict])
+def list_live_test_users(db: DB, _: Organizer) -> list[dict]:
+    return test_users.list_test_users(db)
+
+
+@router.post("/live/rooms/{room_id}/activate-test-users", response_model=dict)
+def activate_live_test_users(room_id: int, db: DB, _: Organizer) -> dict:
+    """Create/reset the 5 Indian-named test players and join them into this room (dev/test only)."""
+    return test_users.activate_and_join(db, room_id)
