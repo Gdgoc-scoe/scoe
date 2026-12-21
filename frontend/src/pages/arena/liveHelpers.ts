@@ -50,14 +50,15 @@ export function myRound(state: LiveRoomState, key: LiveRoundKey): MyRoundStatus 
   return state.my_rounds.find((r) => r.round_key === key)
 }
 
-/** Remaining seconds until deadline, corrected with server_now skew. */
-export function remainingSeconds(state: LiveRoomState, nowMs = Date.now()): number | null {
+/** How far the server's clock is ahead of this device's. Measure it when a response arrives. */
+export function clockSkew(state: LiveRoomState, receivedAt = Date.now()): number {
+  return new Date(state.server_now).getTime() - receivedAt
+}
+
+/** Seconds until the deadline on the server's clock (not rounded). */
+export function remainingSeconds(state: LiveRoomState, skew: number, nowMs = Date.now()): number | null {
   if (!state.phase_deadline_at) return null
-  const server = new Date(state.server_now).getTime()
-  const deadline = new Date(state.phase_deadline_at).getTime()
-  const skew = server - Date.now()
-  const left = Math.ceil((deadline - (nowMs + skew)) / 1000)
-  return Math.max(0, left)
+  return Math.max(0, (new Date(state.phase_deadline_at).getTime() - nowMs - skew) / 1000)
 }
 
 export function formatClock(total: number): string {
@@ -77,8 +78,32 @@ export const PHASE_LABEL: Record<RoomPhase, string> = {
 }
 
 export const ROUND_BADGE: Record<LiveRoundKey, string> = {
-  image_creation_1: 'IMAGE CREATION · ROUND 1',
-  image_creation_2: 'IMAGE CREATION · ROUND 2',
-  murder_mystery: 'MURDER MYSTERY',
-  code_fix: 'CODE FIX',
+  image_creation_1: 'Image creation, round 1',
+  image_creation_2: 'Image creation, round 2',
+  murder_mystery: 'Murder mystery',
+  code_fix: 'Code fix',
+}
+
+export type RoomLookKey = 'lobby' | 'image' | 'class' | 'mystery' | 'code' | 'over'
+
+/** Each phase is a TV channel with its own look, sound and one-line pitch. */
+export const CHANNELS: Array<{
+  phase: RoomPhase
+  look: RoomLookKey
+  short: string
+  name: string
+  line: string
+}> = [
+  { phase: 'waiting', look: 'lobby', short: 'Lobby', name: 'LOBBY', line: 'Waiting for players' },
+  { phase: 'image_creation_1', look: 'image', short: 'Image 1', name: 'IMAGE CREATION', line: 'Round 1. Remember what you see' },
+  { phase: 'image_creation_2', look: 'image', short: 'Image 2', name: 'IMAGE CREATION', line: 'Round 2. Look closer this time' },
+  { phase: 'masterclass', look: 'class', short: 'Class', name: 'MASTERCLASS', line: 'Eyes on the host' },
+  { phase: 'murder_mystery', look: 'mystery', short: 'Mystery', name: 'MURDER MYSTERY', line: 'Somebody in here did it' },
+  { phase: 'code_fix', look: 'code', short: 'Code', name: 'CODE FIX', line: 'Something in here is broken' },
+  { phase: 'finished', look: 'over', short: 'End', name: 'GAME OVER', line: 'Final scores are in' },
+]
+
+export function channelOf(phase: RoomPhase) {
+  const index = Math.max(0, CHANNELS.findIndex((c) => c.phase === phase))
+  return { ...CHANNELS[index]!, index }
 }

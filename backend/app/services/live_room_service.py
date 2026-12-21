@@ -13,16 +13,19 @@ from pathlib import Path
 from uuid import UUID
 
 import httpx
+from pydantic import ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.database import utcnow
 from app.core.errors import AppError, bad_request, conflict, forbidden, not_found
+from app.models.content import SiteSetting
 from app.models.live_room import LiveRoom, LiveRoomMember, LiveRoundSubmission, RoomPhase, RoomSubphase
 from app.models.user import User
 from app.schemas.live_room import (
     ROUND_KEYS,
+    ArenaTheme,
     JoinIn,
     LeaderboardRow,
     LiveRoomAdmin,
@@ -150,6 +153,30 @@ def _my_points(db: Session, room_id: int, user_id: UUID) -> int:
     return m.total_points if m else 0
 
 
+THEME_KEY = "arena_theme"
+
+
+def get_theme(db: Session) -> ArenaTheme:
+    row = db.get(SiteSetting, THEME_KEY)
+    if not row or not row.value:
+        return ArenaTheme()
+    try:
+        return ArenaTheme.model_validate_json(row.value)
+    except ValidationError:
+        # Saved by another version of the app. A default look beats a broken room mid-event.
+        return ArenaTheme()
+
+
+def save_theme(db: Session, theme: ArenaTheme) -> ArenaTheme:
+    row = db.get(SiteSetting, THEME_KEY)
+    if row:
+        row.value = theme.model_dump_json()
+    else:
+        db.add(SiteSetting(key=THEME_KEY, value=theme.model_dump_json()))
+    db.commit()
+    return theme
+
+
 def to_state(db: Session, room: LiveRoom, user: User | None) -> LiveRoomState:
     cfg = normalize_config(room.config)
     return LiveRoomState(
@@ -166,6 +193,7 @@ def to_state(db: Session, room: LiveRoom, user: User | None) -> LiveRoomState:
         config=_public_config(cfg),
         my_rounds=_my_rounds(db, room.id, user.id) if user else [],
         my_points=_my_points(db, room.id, user.id) if user else 0,
+        theme=get_theme(db),
     )
 
 

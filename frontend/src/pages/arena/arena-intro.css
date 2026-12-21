@@ -1,0 +1,688 @@
+/*
+ * Arena gate: scroll-driven intro that zooms into a TV, with the enter-code UI living on the glass.
+ * --u is one design unit (the landscape layout is 1476 x 1080 units). useArenaIntro.ts sets it,
+ * along with --glass-* and --card-w, so every size below scales with the TV screen.
+ */
+
+.arena-intro {
+  position: relative;
+  width: 100%;
+}
+.arena-intro-stage {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow: hidden;
+  background: #0a0a09;
+}
+.arena-intro-room {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+html.arena-intro-loading {
+  overflow: hidden;
+}
+
+/* ---- Warp into a room -------------------------------------------------------- */
+
+.arena-warp {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+}
+.arena-warp canvas {
+  width: 100%;
+  height: 100%;
+}
+html[data-warp='wild'] .arena-warp canvas {
+  image-rendering: pixelated;
+}
+/* The camera moves into the screen as the tunnel takes over. */
+.arena-intro-stage {
+  transform-origin: 50% 50%;
+}
+html.arena-warping {
+  overflow: hidden;
+}
+html.arena-warping .arena-intro-stage {
+  transform: scale(1.35);
+  transition: transform calc(var(--warp-in, 1.5s) * 0.65) cubic-bezier(0.4, 0, 0.7, 0.6);
+}
+html.arena-warping[data-warp='wild'] .arena-intro-stage {
+  transform: scale(3.2);
+}
+
+/* ---- TV glass --------------------------------------------------------------- */
+
+.crt-screen {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  transform-origin: 0 0;
+  font-family: 'VT323', monospace;
+  color: var(--px-white);
+  --crt-dim: 0;
+}
+.crt-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.crt-content {
+  position: absolute;
+  inset: 0;
+}
+.crt-screen[data-crt='full'] .crt-content {
+  filter: url(#arena-crt-filter);
+}
+.crt-backdrop,
+.crt-glass {
+  position: absolute;
+  left: var(--glass-x);
+  top: var(--glass-y);
+  width: var(--glass-w);
+  height: var(--glass-h);
+}
+.crt-backdrop {
+  /* A little larger, so jitter never uncovers the edge. */
+  box-shadow: 0 0 0 40px #0a0b13;
+  background:
+    radial-gradient(circle at 100% 55%, #2a0a1c 0, transparent 42%),
+    radial-gradient(circle at 5% 0, #0a2027 0, transparent 50%),
+    #0a0b13;
+}
+
+/* Scanlines, vignette, rolling refresh bar: on top of the UI, never in the way of clicks. */
+.crt-glass {
+  overflow: hidden;
+  pointer-events: none;
+}
+.crt-glass::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+  background: repeating-linear-gradient(180deg, transparent 0 2px, rgba(0, 0, 0, 0.26) 2px 4px);
+  animation: crt-crawl 0.5s steps(4) infinite;
+}
+.crt-glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.42) 100%);
+  box-shadow: inset 0 0 0 9999px rgba(0, 0, 0, var(--crt-dim));
+}
+@keyframes crt-crawl {
+  to {
+    transform: translateY(4px);
+  }
+}
+.crt-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -6%;
+  height: 16%;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    rgba(150, 200, 230, 0.13) 45%,
+    rgba(180, 220, 245, 0.17) 55%,
+    rgba(0, 0, 0, 0.16) 80%,
+    transparent
+  );
+}
+.crt-flash {
+  position: absolute;
+  inset: 0;
+  background: #c9f8ff;
+  opacity: 0;
+}
+/* Power-on: a hairline that opens into a full bright picture. */
+.crt-beam {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  background: #eaffff;
+  box-shadow: 0 0 60px 20px var(--px-cyan);
+}
+
+/* ---- Loading screen --------------------------------------------------------- */
+
+.crt-boot {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 46);
+  font-family: 'Press Start 2P', monospace;
+  color: var(--px-cyan);
+  font-size: calc(var(--u) * 34);
+  line-height: 1;
+}
+.crt-boot-title {
+  font-size: calc(var(--u) * 110);
+  text-shadow: calc(var(--u) * 9) calc(var(--u) * 9) 0 #06323d;
+}
+.crt-boot-line {
+  white-space: nowrap;
+  color: var(--px-yellow);
+}
+.crt-boot-bar {
+  width: calc(var(--u) * 640);
+  height: calc(var(--u) * 70);
+  padding: calc(var(--u) * 9);
+  border: calc(var(--u) * 8) solid var(--px-cyan);
+}
+.crt-boot-fill {
+  height: 100%;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--px-cyan) 0 calc(var(--u) * 28),
+    transparent calc(var(--u) * 28) calc(var(--u) * 35)
+  );
+}
+
+/* ---- Enter-code card: exactly the size of the glass ------------------------- */
+
+.crt-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.crt-ring path {
+  fill: none;
+  stroke: var(--px-cyan);
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 10px rgba(51, 224, 255, 0.75));
+}
+.crt-frame {
+  position: absolute;
+  inset: 8px;
+  border: 4px solid var(--px-cyan);
+  border-radius: 28px;
+  box-shadow:
+    0 0 18px rgba(51, 224, 255, 0.55),
+    inset 0 0 18px rgba(51, 224, 255, 0.35);
+  pointer-events: none;
+}
+.crt-screen[data-fit='glass'] .crt-frame,
+.crt-screen[data-fit='window'] .crt-ring {
+  display: none;
+}
+
+.crt-card {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: var(--card-w);
+  margin-left: calc(var(--card-w) / -2);
+  padding: calc(var(--u) * 78) calc(var(--u) * 112) calc(var(--u) * 62);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  font-size: calc(var(--u) * 38);
+  line-height: 1.15;
+}
+.crt-topline {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: calc(var(--u) * 24);
+  color: var(--px-muted);
+}
+.crt-topline > :first-child {
+  justify-self: start;
+}
+.crt-corner {
+  justify-self: end;
+  display: flex;
+  gap: calc(var(--u) * 32);
+  max-width: 100%;
+  white-space: nowrap;
+}
+.crt-corner button {
+  flex: none;
+  cursor: pointer;
+}
+.crt-corner button[aria-pressed='false'] {
+  color: var(--px-muted);
+}
+.crt-player {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+.crt-sector,
+.crt-title,
+.crt-insert,
+.crt-label,
+.crt-btn {
+  font-family: 'Press Start 2P', monospace;
+  line-height: 1.2;
+}
+.crt-sector {
+  font-size: calc(var(--u) * 24);
+  color: var(--px-cyan);
+  white-space: nowrap;
+}
+.crt-title {
+  margin-top: calc(var(--u) * 16);
+  text-align: center;
+  font-size: calc(var(--u) * 112);
+  letter-spacing: 0.07em;
+  text-indent: 0.07em;
+  color: var(--px-cyan);
+  text-shadow:
+    calc(var(--u) * 9) calc(var(--u) * 9) 0 #000,
+    0 0 calc(var(--u) * 40) rgba(51, 224, 255, 0.7);
+}
+.crt-tagline {
+  margin-top: calc(var(--u) * 10);
+  text-align: center;
+  font-size: calc(var(--u) * 41);
+  color: #a5a3c0;
+}
+.crt-tagline span {
+  display: inline-block;
+  white-space: pre;
+}
+.crt-chips {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 18);
+  margin-top: calc(var(--u) * 24);
+  font-size: calc(var(--u) * 32);
+}
+.crt-chips li {
+  padding: calc(var(--u) * 9) calc(var(--u) * 28);
+  border: 2px solid #3a3a48;
+  background: #0b0b13;
+}
+.crt-chips .is-cyan {
+  color: var(--px-cyan);
+}
+.crt-chips .is-pink {
+  color: var(--px-pink);
+}
+.crt-chips .is-yellow {
+  color: var(--px-yellow);
+}
+
+.crt-form {
+  margin-top: calc(var(--u) * 48);
+}
+.crt-insert {
+  width: max-content;
+  font-size: calc(var(--u) * 32);
+  color: var(--px-yellow);
+}
+.crt-label {
+  display: block;
+  width: max-content;
+  margin-top: calc(var(--u) * 28);
+  font-size: calc(var(--u) * 21);
+  color: var(--px-cyan);
+}
+.crt-box {
+  display: block;
+  width: 100%;
+  height: calc(var(--u) * 190);
+  margin-top: calc(var(--u) * 14);
+  border: calc(var(--u) * 6) solid var(--px-cyan);
+  outline: calc(var(--u) * 5) solid rgba(51, 224, 255, 0.3);
+  background: #06060e;
+}
+.crt-input {
+  padding: 0;
+  font-family: inherit;
+  font-size: calc(var(--u) * 132);
+  line-height: 1;
+  letter-spacing: 0.4em;
+  text-indent: 0.4em;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--px-cyan);
+  caret-color: var(--px-cyan);
+  border-radius: 0;
+}
+.crt-input[data-long] {
+  letter-spacing: 0.18em;
+  text-indent: 0.18em;
+}
+.crt-input::placeholder {
+  color: var(--px-cyan);
+  opacity: 0.5;
+}
+.crt-input:focus {
+  outline-color: rgba(51, 224, 255, 0.6);
+  box-shadow: 0 0 calc(var(--u) * 40) rgba(51, 224, 255, 0.3);
+}
+.crt-message {
+  display: grid;
+  place-items: center;
+  padding: 0 calc(var(--u) * 60);
+  text-align: center;
+  font-size: calc(var(--u) * 46);
+}
+.crt-actions {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 44);
+  margin-top: calc(var(--u) * 36);
+}
+.crt-btn {
+  flex: none;
+  padding: calc(var(--u) * 28) calc(var(--u) * 36);
+  border: calc(var(--u) * 5) solid #000;
+  background: var(--px-yellow);
+  color: #0a0a10;
+  font-size: calc(var(--u) * 28);
+  box-shadow: calc(var(--u) * 8) calc(var(--u) * 8) 0 #000;
+  cursor: pointer;
+}
+.crt-btn:hover:not(:disabled) {
+  background: #fff3a6;
+}
+.crt-btn:active:not(:disabled) {
+  transform: translate(calc(var(--u) * 5), calc(var(--u) * 5));
+  box-shadow: calc(var(--u) * 3) calc(var(--u) * 3) 0 #000;
+}
+.crt-btn:disabled {
+  background: #85783f;
+  cursor: not-allowed;
+}
+.crt-note {
+  color: var(--px-muted);
+}
+.crt-note.is-error {
+  color: var(--px-red);
+}
+.crt-link {
+  color: var(--px-cyan);
+  text-underline-offset: 0.2em;
+}
+.crt-note .crt-link,
+.crt-link:hover {
+  text-decoration: underline;
+}
+.crt-link:focus-visible,
+.crt-btn:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.crt-ticker {
+  margin-top: calc(var(--u) * 36);
+  padding-top: calc(var(--u) * 16);
+  border-top: 2px solid #34314c;
+  overflow: hidden;
+  white-space: pre;
+  color: var(--px-muted);
+  font-size: calc(var(--u) * 34);
+  mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
+}
+.crt-ticker div {
+  width: max-content;
+  animation: crt-ticker 24s linear infinite;
+}
+@keyframes crt-ticker {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* The TV is small in the window while it boots, so the loading screen is drawn larger on it. */
+.crt-screen[data-layout='portrait'] .crt-boot {
+  --u: var(--boot-u);
+}
+/* Phones held upright: same card, stacked, filling the visible screen. */
+.crt-screen[data-layout='portrait'] .crt-card {
+  padding: calc(var(--u) * 60) calc(var(--u) * 56);
+}
+[data-layout='portrait'] .crt-topline {
+  grid-template-columns: 1fr 1fr;
+  row-gap: calc(var(--u) * 40);
+}
+[data-layout='portrait'] .crt-sector {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+[data-layout='portrait'] .crt-title {
+  font-size: calc(var(--u) * 100);
+}
+[data-layout='portrait'] .crt-chips {
+  gap: calc(var(--u) * 12);
+  font-size: calc(var(--u) * 30);
+}
+[data-layout='portrait'] .crt-chips li {
+  padding-inline: calc(var(--u) * 14);
+}
+[data-layout='portrait'] .crt-insert {
+  font-size: calc(var(--u) * 29);
+}
+[data-layout='portrait'] .crt-input {
+  font-size: calc(var(--u) * 104);
+  letter-spacing: 0.25em;
+  text-indent: 0.25em;
+}
+[data-layout='portrait'] .crt-input[data-long] {
+  font-size: calc(var(--u) * 92);
+  letter-spacing: 0.08em;
+  text-indent: 0.08em;
+}
+[data-layout='portrait'] .crt-message {
+  padding-inline: calc(var(--u) * 28);
+  font-size: calc(var(--u) * 40);
+}
+[data-layout='portrait'] .crt-actions {
+  flex-direction: column;
+  align-items: stretch;
+  text-align: center;
+  gap: calc(var(--u) * 34);
+}
+
+/* ---- Room style and sound switches ------------------------------------------ */
+
+.arena-corner {
+  position: absolute;
+  top: max(0.75rem, env(safe-area-inset-top));
+  right: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+.arena-look {
+  display: flex;
+  flex-direction: column;
+  border: 3px solid #000;
+  background: rgba(7, 7, 14, 0.85);
+}
+.arena-sound {
+  border: 3px solid #000;
+  background: rgba(7, 7, 14, 0.85);
+}
+.arena-sound,
+.crt-corner button {
+  text-transform: uppercase;
+}
+.arena-sound,
+.arena-look button {
+  padding: 0.7rem 0.55rem;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 8px;
+  line-height: 1;
+  color: #b4b2cc;
+  cursor: pointer;
+}
+.arena-sound:hover,
+.arena-look button:hover {
+  color: #fff;
+}
+.arena-sound[aria-pressed='true'],
+.arena-look button[aria-pressed='true'] {
+  background: var(--px-cyan);
+  color: #0a0a10;
+}
+.arena-sound:focus-visible,
+.arena-look button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+/* Zoomed in on a narrow window: the TV fills it, so the room (and this switch) is out of view. */
+.arena-intro:is([data-phase='opening'], [data-phase='live']) .arena-intro-stage[data-wall='no'] .arena-look {
+  display: none;
+}
+
+/* ---- Play / skip controls --------------------------------------------------- */
+
+.arena-intro-hud {
+  position: absolute;
+  left: 50%;
+  bottom: max(1.5rem, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.7rem 0.9rem;
+  border: 3px solid #000;
+  background: rgba(7, 7, 14, 0.85);
+  white-space: nowrap;
+}
+.arena-intro-hud .px-title {
+  font-size: 7px;
+  color: var(--px-muted);
+}
+.arena-intro-hud .px-btn {
+  font-size: 8px;
+  padding: 0.65rem 0.8rem;
+}
+.arena-intro-progress {
+  width: clamp(3rem, 14vw, 9rem);
+  height: 8px;
+  border: 2px solid #000;
+  background: #1c1c2a;
+}
+.arena-intro-progress span {
+  display: block;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, var(--px-cyan), var(--px-pink));
+}
+
+/* ---- Cartridge loader ------------------------------------------------------- */
+
+.arena-intro-boot {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  background: #05050c;
+  overflow: hidden;
+  transition: opacity 0.45s ease;
+}
+.arena-intro-boot[data-done] {
+  opacity: 0;
+  pointer-events: none;
+}
+.arena-intro-boot-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(51, 224, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(51, 224, 255, 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+  image-rendering: pixelated;
+  opacity: 0.7;
+  mask-image: radial-gradient(ellipse at center, #000 20%, transparent 75%);
+}
+.arena-intro-boot-scan {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.04) 0,
+    rgba(255, 255, 255, 0.04) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+  animation: arena-scan-drift 6s linear infinite;
+  pointer-events: none;
+}
+@keyframes arena-scan-drift {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(4px);
+  }
+}
+.arena-intro-boot-panel {
+  position: relative;
+  z-index: 1;
+  padding: 1.75rem 1.5rem 1.5rem;
+  text-align: center;
+  max-width: 22rem;
+  width: calc(100% - 2rem);
+  animation: arena-fade-up 0.45s ease both;
+}
+.arena-intro-meter {
+  position: relative;
+  height: 18px;
+  border: 3px solid #000;
+  background: #0a0a12;
+  box-shadow: 4px 4px 0 #000;
+  overflow: hidden;
+}
+.arena-intro-meter-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, var(--px-cyan), var(--px-pink), var(--px-yellow));
+  transition: width 0.08s steps(2);
+}
+.arena-intro-meter-blocks {
+  position: absolute;
+  inset: 2px;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 2px;
+  pointer-events: none;
+}
+.arena-intro-meter-blocks span {
+  background: rgba(0, 0, 0, 0.35);
+}
+.arena-intro-meter-blocks span.on {
+  background: transparent;
+}
+.arena-intro-logs li {
+  opacity: 0.25;
+  transition: opacity 0.15s steps(1), color 0.15s steps(1);
+}
+.arena-intro-logs li.lit {
+  opacity: 1;
+  color: var(--px-green);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crt-glass::before,
+  .crt-ticker div {
+    animation: none;
+  }
+  .crt-bar {
+    display: none;
+  }
+}

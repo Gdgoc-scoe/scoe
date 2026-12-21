@@ -27,7 +27,7 @@ from app.schemas.cleanup import DeleteImpact, Deleted
 from app.schemas.event import EventAdmin, EventIn, ImageIn, Registrant
 from app.schemas.leaderboard import ProfileStats
 from app.schemas.live_room import (
-    LiveRoomAdmin, LiveRoomCreate, LiveRoomUpdate, LiveSubmissionAdmin, PhaseUpdate, ScoreIn,
+    ArenaTheme, LiveRoomAdmin, LiveRoomCreate, LiveRoomUpdate, LiveSubmissionAdmin, PhaseUpdate, ScoreIn,
 )
 from app.schemas.user import AdminUserRow, RoleUpdate
 from app.services import (
@@ -342,6 +342,16 @@ def overview(db: DB, _: Organizer) -> dict:
 
 
 # ---- live arena rooms -------------------------------------------------------------
+
+
+@router.get("/live/theme", response_model=ArenaTheme)
+def get_live_theme(db: DB, _: Organizer) -> ArenaTheme:
+    return live_room_service.get_theme(db)
+
+
+@router.put("/live/theme", response_model=ArenaTheme)
+def put_live_theme(data: ArenaTheme, db: DB, _: Organizer) -> ArenaTheme:
+    return live_room_service.save_theme(db, data)
 
 
 @router.get("/live/rooms", response_model=list[LiveRoomAdmin])
