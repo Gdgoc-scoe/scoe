@@ -151,7 +151,7 @@ function Hero({ announcement, signedIn }: { announcement?: Announcement | null; 
           </p>
           <h1 id="mi-hero-title" className="mi-display mi-pop mt-3 text-[clamp(3.6rem,13.5vw,12.5rem)]" style={{ ['--d' as string]: '0.25s' }}>
             <span className="sr-only">GDG On Campus SCOE {chapter.batch}</span>
-            <span aria-hidden="true">GDG SCOE<span className="mi-year"><span>{y1}</span><span>{y2}</span></span></span>
+            <span aria-hidden="true">GDGOC SCOE<span className="mi-year"><span>{y1}</span><span>{y2}</span></span></span>
           </h1>
           <p className="mi-pop mt-4 max-w-xl text-base sm:text-lg font-google font-semibold text-white/90 [text-shadow:0_2px_0_#000]" style={{ ['--d' as string]: '0.4s' }}>
             Google Developer Groups On Campus · {chapter.college}. {chapter.tagline}
@@ -337,7 +337,7 @@ function Pillars({ stats }: { stats: Stat[] }) {
       <Dots className="w-[600px] h-[600px] -right-48 -top-20" />
       <Blob className="w-full h-64 left-0 top-0 rotate-180" fill="rgb(234 67 53 / 0.18)" />
       <div className="max-w-6xl mx-auto px-5 sm:px-10">
-        <h2 id="mi-pillars" className="mi-rise text-[clamp(1.8rem,4.5vw,3.2rem)]"><span className="mi-box">Be part of GDG SCOE!</span></h2>
+        <h2 id="mi-pillars" className="mi-rise text-[clamp(1.8rem,4.5vw,3.2rem)]"><span className="mi-box">Be part of GDGOC SCOE!</span></h2>
         <p className="mi-rise mt-3 mi-condensed text-xl sm:text-2xl" style={{ ['--d' as string]: '0.1s' }}>Open to every branch, every year.</p>
         <div className="mt-10 grid gap-10 lg:grid-cols-[1.3fr_1fr] items-end">
           <div className="relative">

@@ -47,7 +47,7 @@ export function Header() {
           </div>
           <Link to="/" className="flex items-center gap-2 justify-self-center xl:justify-self-auto" aria-label="GDG on Campus SCOE — home">
             <GdgLogo className="h-8 w-8 sm:h-9 sm:w-9 shrink-0 max-[399px]:hidden" />
-            <span className="mi-logo whitespace-nowrap text-[1.35rem] min-[400px]:text-[1.5rem] sm:text-[1.9rem]">GDG SCOE</span>
+            <span className="mi-logo whitespace-nowrap text-[1.35rem] min-[400px]:text-[1.5rem] sm:text-[1.9rem]">GDGOC SCOE</span>
           </Link>
           <nav aria-label="Main" className="hidden xl:flex items-center gap-7">
             {NAV_ITEMS.map(({ to, label, end }) => (
@@ -71,7 +71,7 @@ export function Header() {
         <div className="mi-menu-panel" role="dialog" aria-modal="true" aria-label="Menu">
           <div className="h-16 sm:h-[72px] px-4 sm:px-8 flex items-center justify-between">
             <button ref={closeBtn} type="button" onClick={() => setOpen(false)} className="mi-logo text-base hover:text-[#fbbc04]">Close ✕</button>
-            <span className="mi-logo text-[1.6rem]">GDG SCOE</span>
+            <span className="mi-logo text-[1.6rem]">GDGOC SCOE</span>
             <span className="w-16" />
           </div>
           <nav aria-label="Menu links" className="flex-1 px-6 sm:px-12 py-6 flex flex-col justify-center gap-1">

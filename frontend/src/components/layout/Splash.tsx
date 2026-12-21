@@ -16,7 +16,7 @@ const RIGHT: Arm[] = [
   { from: [131, 45], to: [96, 19], color: '#34a853', light: '#5fd17e' },
   { from: [131, 45], to: [96, 71], color: '#fbbc04', light: '#ffd65a' },
 ]
-const WORD = 'GDG SCOE'
+const WORD = 'GDGOC SCOE'
 const EXIT_AT = 4.55 // seconds; skipping jumps here (brackets closed, name hidden)
 
 const SEEN_KEY = 'gdg-splash-seen'
