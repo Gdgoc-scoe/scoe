@@ -11,6 +11,7 @@ import { ErrorState, Spinner } from '../components/ui/States'
 import { EmptyState } from '../components/ui/PageHeaders'
 import { ActivityCardView } from '../components/arena/ActivityCardView'
 import { SlideArt } from '../components/home/SlideArt'
+import { FitImage } from '../components/events/FitImage'
 import { cn } from '../lib/cn'
 
 function RegistrationBox({ ev }: { ev: EventDetail }) {
@@ -138,15 +139,15 @@ export function EventDetailPage() {
         <ArrowLeft className="w-4 h-4" /> All events
       </Link>
       
-<div className="relative w-full aspect-[3/1] rounded-2xl sm:rounded-3xl overflow-hidden border border-line bg-neutral-900">
-  {banner ? <img src={banner} alt="" className="w-full h-full object-contain" /> : <SlideArt kind="build" />}
+<div className="relative w-full aspect-[4/3] sm:aspect-[3/1] rounded-2xl sm:rounded-3xl overflow-hidden border border-line bg-neutral-900">
+  {banner ? <FitImage src={banner} lazy={false} /> : <SlideArt kind="build" />}
         <div className="absolute inset-0 bg-linear-to-t from-black/70 via-black/10 to-transparent" />
         <div className="absolute left-4 sm:left-8 bottom-4 sm:bottom-6 right-4 flex flex-wrap gap-2">
-          <span className={cn('px-2.5 py-1 rounded-full text-[11px] font-bold', live ? 'bg-[#ea4335] text-white' : 'bg-white/90 text-neutral-900')}>
+          <span className={cn('px-2.5 py-1 rounded-full text-[11px] font-bold', live ? 'bg-[#ea4335] text-white' : 'mi-plain bg-white/90 text-neutral-900')}>
             {live ? '● Live now' : ev.status === 'past' ? 'Past event' : 'Upcoming'}
           </span>
-          <span className="px-2.5 py-1 rounded-full bg-white/90 text-neutral-900 text-[11px] font-bold uppercase">{titleCase(ev.category)}</span>
-          {ev.is_tentative && <span className="px-2.5 py-1 rounded-full bg-[#fbbc05] text-neutral-900 text-[11px] font-bold">Proposed date — not yet confirmed</span>}
+          <span className="mi-plain px-2.5 py-1 rounded-full bg-white/90 text-neutral-900 text-[11px] font-bold uppercase">{titleCase(ev.category)}</span>
+          {ev.is_tentative && <span className="mi-plain px-2.5 py-1 rounded-full bg-[#fbbc05] text-neutral-900 text-[11px] font-bold">Proposed date — not yet confirmed</span>}
         </div>
       </div>
 

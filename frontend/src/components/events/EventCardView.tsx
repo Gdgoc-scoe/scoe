@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, CalendarDays, Clock, MapPin, Radio } from 'lucide-react'
 import type { EventCard } from '../../lib/types'
 import { mediaUrl } from '../../lib/api'
+import { FitImage } from './FitImage'
 import { FORMAT_LABEL, REG_LABEL, fmtDate, fmtTime, titleCase } from '../../lib/format'
 
 const ACCENTS = ['#4285f4', '#34a853', '#fbbc05', '#ea4335']
@@ -16,7 +17,7 @@ export function EventCardView({ e, index = 0 }: { e: EventCard; index?: number }
   return <article className="group relative flex h-full flex-col overflow-hidden rounded-[16px] border-2 border-black bg-white text-black shadow-[4px_5px_0_#10205c] transition duration-200 hover:-translate-y-1 hover:shadow-[7px_8px_0_#10205c]">
     <div className="relative flex aspect-[3/1] min-h-[112px] flex-col items-center justify-center overflow-hidden bg-white">
       <div className="absolute left-2.5 right-2.5 top-2.5 z-10 flex items-center justify-between gap-2"><span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-extrabold text-[#1a73e8] shadow">{badge}</span>{e.is_tentative&&<span className="rounded-full bg-[#fff4d6] px-2.5 py-1 text-[10px] font-extrabold text-[#9a5b00]">Proposed date</span>}</div>
-      {banner?<img src={banner} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover"/>:<div className="flex flex-col items-center transition-transform group-hover:scale-105"><Pinwheel/><p className="mt-3 text-[15px] font-extrabold">{e.status==='past'?'Event recap':'Something new is cooking…'}</p><p className="text-[10px] text-slate-500">{e.status==='past'?'Photos coming soon':'More details soon'}</p></div>}
+      {banner?<FitImage src={banner}/>:<div className="flex flex-col items-center transition-transform group-hover:scale-105"><Pinwheel/><p className="mt-3 text-[15px] font-extrabold">{e.status==='past'?'Event recap':'Something new is cooking…'}</p><p className="text-[10px] text-slate-500">{e.status==='past'?'Photos coming soon':'More details soon'}</p></div>}
     </div>
     <div className="h-1" style={{backgroundColor:ACCENTS[index%ACCENTS.length]}}/>
     <div className="flex flex-1 flex-col p-3.5 sm:p-4">

@@ -15,6 +15,7 @@ import { PLATFORM_STYLE, SocialIcon } from '../../icons/SocialIcon'
 import { PixelSprite } from '../../rewards/PixelSprite'
 import { cn } from '../../../lib/cn'
 import { HeroCampus } from './HeroCampus'
+import { FitImage } from '../../events/FitImage'
 import './mi.css'
 
 /*
@@ -250,8 +251,8 @@ function NextEvent({ event, loading, joinUrl }: { event: EventCard | null | unde
           <div className="mt-10 h-72 rounded-3xl border-[3px] border-white/20 animate-pulse" />
         ) : event ? (
           <article className="mi-rise mt-10 grid lg:grid-cols-[1.1fr_1fr] rounded-3xl border-[3px] border-black bg-white text-black overflow-hidden shadow-[0_12px_0_#000,0_0_0_3px_#fff]" style={{ ['--d' as string]: '0.15s' }}>
-            <div className="relative min-h-56 bg-[#1d4fd6]">
-              {banner ? <img src={banner} alt="" className="absolute inset-0 w-full h-full object-cover" /> : (
+            <div className="relative min-h-56 aspect-[4/3] lg:aspect-auto bg-[#1d4fd6]">
+              {banner ? <FitImage src={banner} lazy={false} /> : (
                 <div className="absolute inset-0 grid place-items-center"><Dots className="inset-0 !opacity-40 !z-0" /><GdgLogo className="relative w-28 h-28" /></div>
               )}
               <span className="absolute top-4 left-4 mi-condensed bg-[#ea4335] text-white border-[3px] border-black rounded-full px-4 py-1 text-lg shadow-[0_4px_0_#000]">
