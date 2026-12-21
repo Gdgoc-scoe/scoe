@@ -116,7 +116,7 @@ export const members: Member[] = [
     name: 'Himanshu Pandiya',
     role: 'Organiser',
     domain: 'organizers',
-    year: '3rd Year • ENTC Engineering',
+    year: '4th Year • ENTC Engineering',
     bio: 'Supporting the growth and overall direction of the chapter.',
     photo: '/images/team/organisers/Himanshu.jpeg'
   },
@@ -168,11 +168,11 @@ export const members: Member[] = [
     photo: '/images/team/creative/Ankit.jpeg'
   },
   {
-    name: 'Utkarsh Wable',
+    name: 'Nitesh Maurya',
     role: 'Video Editor',
     domain: 'creative',
     bio: 'Edits video content and brings event stories to life.',
-    photo: '/images/team/creative/Utkarsh.jpeg'
+    photo: '/images/team/creative/Nitesh.jpeg'
   },
 
   // COMMUNITY & GROWTH
@@ -301,13 +301,6 @@ export const members: Member[] = [
     domain: 'events',
     bio: 'Coordinates registrations and attendee experience.',
     photo: '/images/team/events/Chinmayee.jpeg'
-  },
-  {
-    name: 'Deepali Pankaj',
-    role: 'Volunteer & Team Coordination Coordinator',
-    domain: 'events',
-    bio: 'Supports volunteer coordination and event teamwork.',
-    photo: '/images/team/events/Deepai.jpeg'
   },
   {
     name: 'Rohit Bhat',
