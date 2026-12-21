@@ -1,4 +1,4 @@
-/* Brand intro: the <> mark opens into <GDG SCOE>, closes again, then the screen parts onto the site.
+/* Brand intro: the <> mark opens into <GDGoC SCOE>, closes again, then the screen parts onto the site.
    Plays once per browser session and is skipped for reduced motion. Click, scroll or any key skips
    straight to the exit. Never changes the route. */
 import { useEffect, useRef, useState } from 'react'
@@ -16,7 +16,7 @@ const RIGHT: Arm[] = [
   { from: [131, 45], to: [96, 19], color: '#34a853', light: '#5fd17e' },
   { from: [131, 45], to: [96, 71], color: '#fbbc04', light: '#ffd65a' },
 ]
-const WORD = 'GDG SCOE'
+const WORD = 'GDGoC SCOE'
 const EXIT_AT = 4.55 // seconds; skipping jumps here (brackets closed, name hidden)
 
 const SEEN_KEY = 'gdg-splash-seen'
@@ -180,7 +180,7 @@ export function Splash({ onComplete }: { onComplete?: () => void }) {
       <div className="intro-stage">
         <div className="intro-ring" />
         <div className="intro-word">
-          {Array.from(WORD).map((ch, i) => <span key={i} className={i > 3 ? 'is-y' : undefined}>{ch === ' ' ? '\u00a0' : ch}</span>)}
+          {Array.from(WORD).map((ch, i) => <span key={i} className={i > 5 ? 'is-y' : undefined}>{ch === ' ' ? '\u00a0' : ch}</span>)}
         </div>
         <div className="intro-shine">{WORD}</div>
         <Bracket side="l" arms={LEFT} />

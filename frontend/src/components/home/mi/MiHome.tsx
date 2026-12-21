@@ -149,9 +149,9 @@ function Hero({ announcement, signedIn }: { announcement?: Announcement | null; 
           <p className="mi-kicker mi-pop text-[clamp(1.6rem,4.4vw,3.4rem)]" style={{ ['--d' as string]: '0.1s' }}>
             Learn. Build.<br />Connect. Lead.
           </p>
-          <h1 id="mi-hero-title" className="mi-display mi-pop mt-3 text-[clamp(3.6rem,13.5vw,12.5rem)]" style={{ ['--d' as string]: '0.25s' }}>
+          <h1 id="mi-hero-title" className="mi-display mi-pop mt-3 text-[clamp(3rem,11.2vw,10.4rem)]" style={{ ['--d' as string]: '0.25s' }}>
             <span className="sr-only">GDG On Campus SCOE {chapter.batch}</span>
-            <span aria-hidden="true">GDG SCOE<span className="mi-year"><span>{y1}</span><span>{y2}</span></span></span>
+            <span aria-hidden="true"><span className="mi-name">GDGoC SCOE</span><span className="mi-year"><span>{y1}</span><span>{y2}</span></span></span>
           </h1>
           <p className="mi-pop mt-4 max-w-xl text-base sm:text-lg font-google font-semibold text-white/90 [text-shadow:0_2px_0_#000]" style={{ ['--d' as string]: '0.4s' }}>
             Google Developer Groups On Campus · {chapter.college}. {chapter.tagline}
@@ -337,7 +337,7 @@ function Pillars({ stats }: { stats: Stat[] }) {
       <Dots className="w-[600px] h-[600px] -right-48 -top-20" />
       <Blob className="w-full h-64 left-0 top-0 rotate-180" fill="rgb(234 67 53 / 0.18)" />
       <div className="max-w-6xl mx-auto px-5 sm:px-10">
-        <h2 id="mi-pillars" className="mi-rise text-[clamp(1.8rem,4.5vw,3.2rem)]"><span className="mi-box">Be part of GDG SCOE!</span></h2>
+        <h2 id="mi-pillars" className="mi-rise text-[clamp(1.8rem,4.5vw,3.2rem)]"><span className="mi-box">Be part of <span className="mi-name">GDGoC SCOE</span>!</span></h2>
         <p className="mi-rise mt-3 mi-condensed text-xl sm:text-2xl" style={{ ['--d' as string]: '0.1s' }}>Open to every branch, every year.</p>
         <div className="mt-10 grid gap-10 lg:grid-cols-[1.3fr_1fr] items-end">
           <div className="relative">
@@ -504,7 +504,7 @@ function Coverflow({ events }: { events: EventCard[] }) {
               <div className="absolute inset-0" style={{ background: s.bg }}>{s.img ? <img src={s.img} alt="" className="w-full h-full object-contain" loading="lazy" /> : <div className="grid place-items-center h-full"><GdgLogo className="w-24 h-24" /></div>}</div>
               <div className="absolute inset-x-0 bottom-0 bg-white border-t-[3px] border-black px-5 py-3 flex items-end justify-between gap-3">
                 <div className="min-w-0"><p className="mi-condensed text-xl sm:text-2xl truncate">{s.title}</p><p className="text-xs sm:text-sm font-google font-bold uppercase tracking-wider text-neutral-500">{s.sub}</p></div>
-                <span className="mi-condensed text-right leading-[0.9] text-lg shrink-0">GDG<br />SCOE</span>
+                <span className="mi-condensed text-right leading-[0.9] text-lg shrink-0"><span className="mi-name">GDGoC</span><br />SCOE</span>
               </div>
             </>
           )

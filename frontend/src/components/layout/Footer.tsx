@@ -47,7 +47,7 @@ export function Footer() {
           </div>
         </div>
         <div className="mt-14 sm:mt-20 flex items-end justify-between gap-4 border-t border-white/15 pt-8">
-          <p className="mi-wordmark" aria-hidden="true">GDG SCOE</p>
+          <p className="mi-wordmark" aria-hidden="true"><span className="mi-name">GDGoC SCOE</span></p>
           <GdgLogo className="w-14 h-14 sm:w-24 sm:h-24 mb-1 shrink-0" />
         </div>
         <p className="mt-6 text-xs text-white/50 font-google">GDG On Campus SCOE is a student-led community. Google, Google Developer Groups and related marks are trademarks of Google LLC; this site is not an official Google product.</p>
