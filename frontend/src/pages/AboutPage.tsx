@@ -64,12 +64,12 @@ const TEAM_FILTERS: {
   label: string
   color: string
 }[] = [
-  { key: 'all', label: 'All Teams', color: '#4285f4' },
-  { key: 'technical', label: 'Technical & Innovation', color: '#ea4335' },
-  { key: 'creative', label: 'Creative & Media', color: '#4285f4' },
-  { key: 'community', label: 'Community & Growth', color: '#34a853' },
-  { key: 'events', label: 'Events & Operations', color: '#fbbc04' },
-]
+    { key: 'all', label: 'All Teams', color: '#4285f4' },
+    { key: 'technical', label: 'Technical & Innovation', color: '#ea4335' },
+    { key: 'creative', label: 'Creative & Media', color: '#4285f4' },
+    { key: 'community', label: 'Community & Growth', color: '#34a853' },
+    { key: 'events', label: 'Events & Operations', color: '#fbbc04' },
+  ]
 
 /* Reusable profile image */
 
@@ -82,10 +82,33 @@ function ProfileImage({
   accent: string
   className?: string
 }) {
+  const imagePositions: Record<string, string> = {
+    'Swarali Joshi': '50% 65%',
+    'Vedant Suryawanshi': '50% 55%',
+    'Himanshu Pandiya': '50% 12%',
+
+    // Community & Growth
+    'Anushka Hase': '50% 110%',
+    'Bhoomika Ethiraj': '50% 110%',
+    'Nayan Jadhav': '50% 110%',
+    'Vaishnavi Khairnar': '50% 110%',
+
+    // Events & Operations
+    'Tanishka Akolkar': '50% 110%'
+  }
+
+  // Individual zoom levels
+  const imageScales: Record<string, number> = {
+    'Swarali Joshi': 0.95,
+    'Vedant Suryawanshi': 0.95,
+    'Himanshu Pandiya': 0.95,
+
+  }
+
   return (
     <div
       className={cn(
-        'overflow-hidden bg-surface-2 flex items-center justify-center shrink-0',
+        'overflow-hidden bg-surface-2 flex items-center justify-center shrink-0 w-full h-80',
         className,
       )}
     >
@@ -94,7 +117,11 @@ function ProfileImage({
           src={member.photo}
           alt={member.name}
           loading="lazy"
-          className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500"
+          className="w-full h-full object-cover"
+          style={{
+            objectPosition: imagePositions[member.name] || 'center',
+            transform: `scale(${imageScales[member.name] || 1})`,
+          }}
         />
       ) : (
         <span
@@ -170,7 +197,7 @@ function TeamLeadCard({
     <button
       type="button"
       onClick={() => onOpen(member)}
-      className="group w-full h-full text-left rounded-2xl overflow-hidden border border-line bg-surface hover:shadow-xl transition-all duration-300"
+      className="group w-full h-fit self-start text-left rounded-2xl overflow-hidden border border-line bg-surface hover:shadow-xl transition-all duration-300"
     >
       <div
         className="h-1.5 w-full"
@@ -329,7 +356,7 @@ function TeamSection({
 
         {/* Left: Team lead */}
 
-        <div className="lg:col-span-4">
+        <div className="lg:col-span-4 self-center">
           {teamLead ? (
             <TeamLeadCard
               member={teamLead}
@@ -557,9 +584,9 @@ export function AboutPage() {
                   style={
                     isActive
                       ? {
-                          backgroundColor: filter.color,
-                          borderColor: filter.color,
-                        }
+                        backgroundColor: filter.color,
+                        borderColor: filter.color,
+                      }
                       : undefined
                   }
                 >
