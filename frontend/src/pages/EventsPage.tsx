@@ -1,164 +1,200 @@
-import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { Archive, CalendarClock, Radio, Search, X } from 'lucide-react'
-import { EmptyState } from '../components/ui/PageHeaders'
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ErrorState, SkeletonCards } from '../components/ui/States'
-import { EventCardView } from '../components/events/EventCardView'
 import { useEvents, useSite } from '../lib/queries'
 import { chapter } from '../data/site'
-import { titleCase } from '../lib/format'
-import { cn } from '../lib/cn'
+import { fmtDate, titleCase } from '../lib/format'
+import type { EventCard } from '../lib/types'
+import { ScrollLine } from './ScrollLine'
+import { TimelineCard } from './TimelineCard'
+import './EventsPage.css'
 
-const TABS = [
-  { key: 'upcoming', label: 'Upcoming', Icon: CalendarClock, dot: 'bg-[#4285f4]' },
-  { key: 'ongoing', label: 'Ongoing', Icon: Radio, dot: 'bg-[#ea4335]' },
-  { key: 'past', label: 'Past', Icon: Archive, dot: 'bg-[#34a853]' },
-] as const
-type Tab = (typeof TABS)[number]['key']
+const COLORS = ['#188038', '#b06000', '#1d4ed8', '#c5221f']
+const DAY = 864e5
+const color = (e: EventCard) => ({ '--k': COLORS[e.id % COLORS.length] }) as CSSProperties
+const when = (e: EventCard) => fmtDate(e.starts_at) + (e.is_tentative ? ' (proposed)' : '')
+const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
-const EMPTY: Record<Tab, { title: string; body: string }> = {
-  upcoming: { title: 'No upcoming events announced', body: 'New events are announced in the community first.' },
-  ongoing: { title: 'Nothing is live right now', body: 'When an event is running, it shows up here with a direct link to its Arena.' },
-  past: { title: 'No past events yet', body: 'Recaps, photos, slides and recordings appear here after each event.' },
+function addToCalendar(e: EventCard) {
+  const stamp = (iso: string) => new Date(iso).toISOString().replace(/[-:]|\.\d{3}/g, '')
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//GDG SCOE//Events//EN', 'BEGIN:VEVENT', `UID:${e.slug}@gdgscoe`, `DTSTAMP:${stamp(e.starts_at)}`, `DTSTART:${stamp(e.starts_at)}`, `DTEND:${stamp(e.ends_at)}`, `SUMMARY:${e.title}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }))
+  a.download = `${e.slug}.ics`
+  a.click()
+  URL.revokeObjectURL(a.href)
 }
 
 export function EventsPage() {
   const [params, setParams] = useSearchParams()
-  const tab = (TABS.some((t) => t.key === params.get('tab')) ? params.get('tab') : 'upcoming') as Tab
-  const [category, setCategory] = useState<string>('')
-  const [query, setQuery] = useState('')
-  const events = useEvents({ status: tab })
-  const site = useSite()
-  const whatsapp = site.data?.social.find((s) => s.platform === 'whatsapp')?.url
+  const upcomingQ = useEvents({ status: 'upcoming' })
+  const ongoingQ = useEvents({ status: 'ongoing' })
+  const pastQ = useEvents({ status: 'past' })
+  const whatsapp = useSite().data?.social.find((s) => s.platform === 'whatsapp')?.url
 
-  const categories = useMemo(() => [...new Set((events.data ?? []).map((e) => e.category))].sort(), [events.data])
-  const list = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return (events.data ?? []).filter(
-      (e) => (!category || e.category === category) && (!q || `${e.title} ${e.summary} ${e.category}`.toLowerCase().includes(q)),
-    )
-  }, [events.data, category, query])
+  const time = (e: EventCard) => +new Date(e.starts_at)
+  const upcoming = [...(upcomingQ.data ?? [])].sort((a, b) => time(a) - time(b))
+  const live = ongoingQ.data ?? []
+  const past = [...(pastQ.data ?? [])].sort((a, b) => time(b) - time(a))
+  const all = [...past, ...live, ...upcoming].sort((a, b) => time(a) - time(b))
 
-  const choose = (t: Tab) => {
-    setCategory('')
-    setParams({ tab: t }, { replace: true })
-  }
+  const groups = { upcoming, recent: past.slice(0, 3), archive: past.slice(3) }
+  type Tab = keyof typeof groups
+  const asked = params.get('tab') === 'past' ? 'recent' : params.get('tab')
+  const tab: Tab = asked === 'recent' || asked === 'archive' ? asked : 'upcoming'
+  const list = groups[tab]
+
+  const [index, setIndex] = useState(0)
+  const [paused, setPaused] = useState(calm)
+  const [held, setHeld] = useState(false)
+  const i = list.length ? index % list.length : 0
+  const event = list[i]
+  const reel = useRef<HTMLDivElement>(null)
+  const go = (n: number) => setIndex((n + list.length) % list.length)
+
+  useEffect(() => {
+    if (paused || held || list.length < 2) return
+    const t = setTimeout(() => setIndex((i + 1) % list.length), 5000)
+    return () => clearTimeout(t)
+  }, [paused, held, list.length, i])
+
+  useEffect(() => {
+    const box = reel.current
+    const card = box?.children[i] as HTMLElement | undefined
+    if (box && card) box.scrollTo?.({ left: card.offsetLeft - box.offsetLeft - (box.clientWidth - card.offsetWidth) / 2, behavior: 'smooth' })
+  }, [i, tab])
+
+  const queries = [upcomingQ, ongoingQ, pastQ]
+  const failed = queries.find((q) => q.isError)
+  if (failed) return <ErrorState error={failed.error} onRetry={() => queries.forEach((q) => q.refetch())} />
+  if (queries.some((q) => q.isLoading)) return <SkeletonCards />
+
+  const left = event ? Math.ceil((time(event) - Date.now()) / DAY) : 0
+  const firstSoon = all.findIndex((e) => e.status === 'upcoming')
+  const tape = 'Workshops ✦ Hackathons ✦ Expert sessions ✦ Study jams ✦\u00a0'.repeat(3)
 
   return (
-    <div className="w-full max-w-[1280px] mx-auto px-5 sm:px-7 pb-16">
-      <header className="pt-8 pb-5 mb-6 border-b border-line">
-        <div className="flex items-center gap-2.5 mb-2">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-accent-soft text-accent text-[11.5px] font-bold tracking-wide">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#4285f4]" /> {chapter.short}
-          </span>
-          <span className="text-[11.5px] font-semibold text-ink-3">Campus Chapter</span>
-        </div>
-        <h1 className="text-[32px] sm:text-4xl font-black tracking-tight text-ink leading-tight">Events &amp; Programs</h1>
-        <p className="mt-1.5 text-[14.5px] text-ink-2 max-w-2xl">
-          Workshops, buildathons, expert sessions and community meets at {chapter.college}. Every GDG On Campus event is free for every attendee.
-        </p>
-      </header>
+    <div className="evs">
+      <h1 className="sr-only">Events</h1>
 
-      <div role="tablist" aria-label="Event timeline" className="grid grid-cols-3 gap-1 p-1 rounded-full border border-line bg-surface-2 max-w-md mb-6">
-        {TABS.map(({ key, label, Icon }) => (
-          <button
-            key={key}
-            role="tab"
-            type="button"
-            aria-selected={tab === key}
-            onClick={() => choose(key)}
-            className={cn(
-              'inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full text-[13px] font-bold transition-all cursor-pointer',
-              tab === key ? 'bg-surface text-ink shadow-[0_1px_4px_rgba(0,0,0,0.08)]' : 'text-ink-2 hover:text-ink',
-            )}
-          >
-            <Icon className="w-4 h-4" /> {label}
+      <section className="sec">
+          <h2>Happening now</h2>
+          <div className="live">
+            {live.map((e) => {
+              const total = Math.max(1, +new Date(e.ends_at) - time(e))
+              const done = Math.min(100, Math.max(0, ((Date.now() - time(e)) / total) * 100))
+              return (
+                <article key={e.id} style={color(e)}>
+                  <h3><Link to={`/events/${e.slug}`}>{e.title}</Link></h3>
+                  <p>{e.summary}</p>
+                  <div className="bar"><i style={{ width: `${done}%` }} /></div>
+                  <p><b>Ends {fmtDate(e.ends_at)}</b></p>
+                </article>
+              )
+            })}
+          </div>
+          {!live.length && <p style={{ textAlign: 'center' }}>Nothing is live right now. When an event is running, it shows up here.</p>}
+      </section>
+
+      <div className="tabs" role="tablist" aria-label="Event timeline">
+        {(Object.keys(groups) as Tab[]).map((k) => (
+          <button key={k} type="button" role="tab" className="pill" aria-selected={tab === k} onClick={() => { setIndex(0); setParams({ tab: k }, { replace: true }) }}>
+            {titleCase(k)} ({groups[k].length})
           </button>
         ))}
       </div>
 
-      <div className="mb-7 flex flex-col md:flex-row md:items-center justify-between gap-3.5">
-        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-1 -mx-1 px-1">
-          {['', ...categories].map((c) => {
-            const active = category === c
-            const count = c ? (events.data ?? []).filter((e) => e.category === c).length : (events.data ?? []).length
-            return (
-              <button
-                key={c || 'all'}
-                type="button"
-                onClick={() => setCategory(c)}
-                aria-pressed={active}
-                className={cn(
-                  'shrink-0 inline-flex items-center gap-1.5 px-3.5 py-[7px] rounded-full border-[1.5px] text-[12.5px] font-semibold transition-all cursor-pointer whitespace-nowrap',
-                  active ? 'bg-[#111827] border-[#111827] text-white dark:bg-white dark:border-white dark:text-black shadow-[0_2px_8px_#1118271f]' : 'bg-surface border-line text-ink-2 hover:bg-surface-2',
+      <section
+        className="stage"
+        style={event ? color(event) : ({ '--k': '#1d4ed8' } as CSSProperties)}
+        onPointerEnter={() => setHeld(true)}
+        onPointerLeave={() => setHeld(false)}
+        onFocus={() => setHeld(true)}
+        onBlur={() => setHeld(false)}
+      >
+        {event ? (
+          <>
+            <div className="ghost d" aria-hidden="true">{`${event.title} ✦ `.repeat(2)}</div>
+            <div className="hero" key={event.id}>
+              <h2>{event.title}</h2>
+              <p>{titleCase(event.category)}. {event.summary}</p>
+              <div className="d">{when(event)}{left > 0 && ` · ${left} day${left > 1 ? 's' : ''} to go`}</div>
+              <div className="tabs">
+                <Link className="ebtn red" to={`/events/${event.slug}`}>{event.status === 'upcoming' ? 'View and register' : 'View recap'}</Link>
+                {event.status === 'upcoming' && !event.is_tentative && (
+                  <button type="button" className="pill" onClick={() => addToCalendar(event)}>Add to calendar</button>
                 )}
-              >
-                {c ? titleCase(c) : 'All categories'}
-                <span className={cn('rounded-full px-1.5 text-[11px]', active ? 'bg-white/25 dark:bg-black/15' : 'bg-surface-2')}>{count}</span>
-              </button>
-            )
-          })}
-        </div>
-        <label className="relative w-full md:max-w-[260px]">
-          <span className="sr-only">Search events</span>
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-3" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by topic or type…"
-            className="w-full rounded-full border-[1.5px] border-line bg-surface pl-9 pr-8 py-2 text-[13px] text-ink outline-none focus:border-[#4285f4] focus:shadow-[0_0_0_3px_#4285f426] transition"
-          />
-          {query && (
-            <button type="button" onClick={() => setQuery('')} aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-3 hover:text-ink cursor-pointer">
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </label>
-      </div>
+              </div>
+            </div>
+          </>
+        ) : (
+          <h3>No events here yet. Check back soon.</h3>
+        )}
+      </section>
 
-      <section aria-live="polite">
-        <div className="flex items-center justify-between gap-3 mb-5">
-          <h2 className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-ink">
-            <span className={cn('w-2 h-2 rounded-full', TABS.find((t) => t.key === tab)!.dot)} />
-            {TABS.find((t) => t.key === tab)!.label} Events
-          </h2>
-          <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-[11.5px] font-bold text-ink-3">{list.length} Events</span>
-        </div>
-        {events.isLoading ? (
-          <SkeletonCards />
-        ) : events.isError ? (
-          <ErrorState error={events.error} onRetry={() => events.refetch()} />
-        ) : list.length ? (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 items-stretch">
-            {list.map((e, i) => (
-              <EventCardView key={e.id} e={e} index={i} />
+      {list.length > 1 && (
+        <>
+          <div className="reel" ref={reel}>
+            {list.map((e, k) => (
+              <button key={e.id} type="button" style={color(e)} aria-current={k === i} onClick={() => go(k)}>
+                <span className="d">{e.title}</span>
+                <span>{when(e)}</span>
+              </button>
             ))}
           </div>
-        ) : query || category ? (
-          <EmptyState
-            title="No events match"
-            action={
-              <button type="button" onClick={() => { setQuery(''); setCategory('') }} className="px-4 py-1.5 rounded-full bg-[#e8f0fe] text-[#1a73e8] border border-[#bfdbfe] text-[12.5px] font-bold hover:bg-[#4285f4] hover:text-white transition-colors cursor-pointer">
-                Reset filters
-              </button>
-            }
-          >
-            Try a different category or search term.
-          </EmptyState>
-        ) : (
-          <EmptyState
-            title={EMPTY[tab].title}
-            action={
-              whatsapp ? (
-                <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="px-4 py-1.5 rounded-full bg-[#e8f0fe] text-[#1a73e8] border border-[#bfdbfe] text-[12.5px] font-bold hover:bg-[#4285f4] hover:text-white transition-colors">
-                  Join the community
-                </a>
-              ) : undefined
-            }
-          >
-            {EMPTY[tab].body}
-          </EmptyState>
-        )}
+          <div className="tabs">
+            <button type="button" className="pill" onClick={() => go(i - 1)}>Previous</button>
+            <button type="button" className="pill" onClick={() => setPaused(!paused)}>{paused ? 'Play' : 'Pause'}</button>
+            <button type="button" className="pill" onClick={() => go(i + 1)}>Next</button>
+          </div>
+        </>
+      )}
+
+      <div className="tape d" aria-hidden="true"><div>{tape}</div><div>{tape}</div></div>
+
+      {all.length > 0 && (
+        <>
+          <section className="sec">
+            <h2>The season in numbers</h2>
+            <div className="stats">
+              {([['Events listed', all.length], ['Live now', live.length], ['Coming up', upcoming.length], ['Wrapped', past.length]] as const).map(([label, n]) => (
+                <div key={label}><b>{n}</b>{label}</div>
+              ))}
+            </div>
+          </section>
+
+          <section className="sec">
+            <h2>The journey so far</h2>
+            <div className="road">
+              <ScrollLine />
+              {all.map((e, k) => {
+                const month = fmtDate(e.starts_at, { month: 'long', year: 'numeric' })
+                const newMonth = k === 0 || month !== fmtDate(all[k - 1].starts_at, { month: 'long', year: 'numeric' })
+                return (
+                  <Fragment key={e.id}>
+                    {k === firstSoon && <div className="mark here d">You are here</div>}
+                    {newMonth && <div className="mark d">{month}</div>}
+                    <TimelineCard soon={e.status === 'upcoming'} style={color(e)}>
+                      <b>{fmtDate(e.starts_at, { day: 'numeric' })}</b>
+                      <div>
+                        <h3>{e.title}</h3>
+                        <p>{e.summary}</p>
+                        <Link to={`/events/${e.slug}`} aria-label={`View details of ${e.title}`}>View details</Link>
+                      </div>
+                    </TimelineCard>
+                  </Fragment>
+                )
+              })}
+              <div className="mark here d">Your next chapter starts here</div>
+            </div>
+          </section>
+        </>
+      )}
+
+      <section className="join">
+        <h2>Your seat is waiting</h2>
+        <p>Open to every branch and year at {chapter.college}. Free for every attendee.</p>
+        {whatsapp && <a className="ebtn red" href={whatsapp} target="_blank" rel="noopener noreferrer">Join the community</a>}
       </section>
     </div>
   )
