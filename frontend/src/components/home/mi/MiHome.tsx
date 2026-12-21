@@ -14,6 +14,7 @@ import { GdgLogo } from '../../icons/BrandIcons'
 import { PLATFORM_STYLE, SocialIcon } from '../../icons/SocialIcon'
 import { PixelSprite } from '../../rewards/PixelSprite'
 import { cn } from '../../../lib/cn'
+import { HeroCampus } from './HeroCampus'
 import './mi.css'
 
 /*
@@ -122,22 +123,10 @@ function Spark({ color, className, style }: { color: string; className?: string;
 /* ── 1. Hero ─────────────────────────────────────────────────────────────────── */
 
 function Hero({ announcement, signedIn }: { announcement?: Announcement | null; signedIn: boolean }) {
-  const [i, setI] = useState(0)
-  useEffect(() => {
-    if (reduced()) return
-    const t = setInterval(() => setI((n) => (n + 1) % HIGHLIGHTS.length), 6000)
-    return () => clearInterval(t)
-  }, [])
   const [y1, y2] = chapter.batch.replace(/20(\d\d)\D+(\d\d)$/, '$1 $2').split(' ')
   return (
     <section className="mi-hero" aria-labelledby="mi-hero-title">
-      {HIGHLIGHTS.map((h, k) => (
-        <div key={h.src} className={cn('mi-hero-slide', k === i && 'on')} style={{ backgroundImage: `url(${h.src})` }} aria-hidden="true" />
-      ))}
-      <div className="mi-hero-duo" aria-hidden="true" />
-      <div className="mi-hero-tint" aria-hidden="true" />
-      <div className="mi-hero-dots" aria-hidden="true" />
-
+      <HeroCampus />
       <div className="relative z-10 w-full max-w-6xl px-5 sm:px-10 py-24 sm:py-28">
         <div className="gs-hero">
           {announcement && (
@@ -161,9 +150,6 @@ function Hero({ announcement, signedIn }: { announcement?: Announcement | null; 
             <Link to="/arena" className="mi-btn mi-btn-white mi-btn-sm">Play the Arena</Link>
           </div>
         </div>
-      </div>
-      <div className="absolute bottom-16 left-1/2 -translate-x-1/2 z-10 flex gap-2" aria-hidden="true">
-        {HIGHLIGHTS.map((h, k) => <span key={h.src} className={cn('h-1.5 rounded-full transition-all duration-500', k === i ? 'w-8 bg-white' : 'w-3 bg-white/40')} />)}
       </div>
     </section>
   )

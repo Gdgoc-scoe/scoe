@@ -1,0 +1,19 @@
+.campus { position: absolute; inset: 0; overflow: hidden; }
+.campus-move { position: absolute; inset: -3%; transition: translate 0.6s ease-out; }
+.campus svg { width: 100%; height: 100%; filter: brightness(.72) saturate(.72); animation: campus-in 2.4s cubic-bezier(0.2, 0.7, 0.2, 1) both, campus-breathe 18s ease-in-out 2.4s infinite alternate; }
+@keyframes campus-in { from { scale: 1.25; filter: brightness(0.25) blur(8px); } }
+@keyframes campus-breathe { to { scale: 1.06; } }
+/* Darker on the left and bottom so the headline stays readable. */
+.campus-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(5 14 56 / 0.9), rgb(10 26 92 / 0.7) 46%, rgb(10 26 92 / 0.24) 100%), linear-gradient(0deg, rgb(10 10 10 / 0.78), rgb(18 53 145 / 0.12) 68%); }
+.campus-light { fill: #ffc24a; filter: blur(7px); mix-blend-mode: screen; opacity: 0; animation: campus-light 9s ease-in-out infinite; }
+@keyframes campus-light { 15%, 55% { opacity: 0.85; } 70% { opacity: 0; } }
+@keyframes campus-pulse { 50% { opacity: 0.2; } }
+.campus-star { fill: #fff; animation: campus-pulse 3s ease-in-out infinite; }
+.campus-graph { fill: none; stroke: #8ab4f8; stroke-width: 2; stroke-dasharray: 1; animation: campus-draw 6s ease-in-out infinite; }
+@keyframes campus-draw { from { stroke-dashoffset: 1; } 50%, 85% { stroke-dashoffset: 0; } to { opacity: 0; stroke-dashoffset: 0; } }
+.campus-petal { position: absolute; top: -20px; width: 11px; height: 8px; border-radius: 80% 20%; background: #ff6b35; animation: campus-fall linear infinite; }
+@keyframes campus-fall { to { translate: -140px 110vh; rotate: 720deg; } }
+@media (prefers-reduced-motion: reduce) {
+  .campus svg, .campus-light, .campus-star, .campus-graph { animation: none; }
+  .campus-petal { display: none; }
+}
