@@ -352,7 +352,7 @@ function Pillars({ stats }: { stats: Stat[] }) {
             </p>
           </div>
           <div className="space-y-5 text-lg font-google font-medium text-white/90">
-            <div className="gs-cat w-40 sm:w-52 lg:w-60 pointer-events-none drop-shadow-[0_12px_0_rgba(0,0,0,0.35)]" aria-hidden="true"><img src="/images/characters/creator.webp" alt="" className="mi-walk w-full h-auto" width={720} height={985} loading="lazy" decoding="async" /></div>
+            <div className="gs-cat w-40 sm:w-52 lg:w-60 pointer-events-none drop-shadow-[0_12px_0_rgba(0,0,0,0.35)]" aria-hidden="true"><img src="/images/characters/creator.webp" alt="" className="mi-walk w-full h-auto" width={746} height={1079} loading="lazy" decoding="async" /></div>
             <p>Our vision: {chapter.vision.charAt(0).toLowerCase() + chapter.vision.slice(1)}</p>
             <p>We learn Google developer tools together, build real projects, meet people from industry and help each other grow.</p>
             <p className="text-[#fbbc04] font-bold">{chapter.tagline}</p>
