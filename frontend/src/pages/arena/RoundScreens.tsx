@@ -1,449 +1,270 @@
-import { useEffect, useRef, useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ExternalLink, FileCode2, ImagePlus, Upload } from 'lucide-react'
-import { api, errorMessage, mediaUrl } from '../../lib/api'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { mediaUrl } from '../../lib/api'
 import type { LiveRoomState, LiveRoundKey } from '../../lib/types'
-import { formatClock, getMasterclassConfig, getRoundConfig, myRound, remainingSeconds, ROUND_BADGE } from './liveHelpers'
+import { getMasterclassConfig, getRoundConfig, myRound, ROUND_BADGE } from './liveHelpers'
 import { LiveLeaderboard } from './LiveLeaderboard'
+import { Countdown } from './live/Countdown'
+import { Camera, Print } from './live/Darkroom'
+import { MyResult, Podium } from './live/Podium'
+import { PlayerSprite } from './live/PlayerSprite'
+import { LockedIn, Submit } from './live/Submit'
+import { useCountUp, useLeaderboard } from './live/hooks'
 
-function useCountdown(state: LiveRoomState) {
-  const [left, setLeft] = useState(() => remainingSeconds(state))
-  useEffect(() => {
-    setLeft(remainingSeconds(state))
-    const t = setInterval(() => setLeft(remainingSeconds(state)), 250)
-    return () => clearInterval(t)
-  }, [state.phase_deadline_at, state.server_now, state.phase, state.subphase])
-  return left
-}
-
-type SubmitMode = 'image' | 'answer' | 'code'
-
-/** ChatGPT-first submit — mode controls what proof is collected. */
-function ArtifactSubmit({
-  code,
-  roundKey,
-  chatgptUrl,
-  mode,
-  notesLabel,
-  notesPlaceholder,
-  disabled,
-}: {
-  code: string
-  roundKey: LiveRoundKey
-  chatgptUrl?: string | null
-  mode: SubmitMode
-  notesLabel?: string
-  notesPlaceholder?: string
-  disabled?: boolean
-}) {
-  const qc = useQueryClient()
-  const fileRef = useRef<HTMLInputElement>(null)
-  const [notes, setNotes] = useState('')
-  const [fileUrl, setFileUrl] = useState<string | null>(null)
-  const [preview, setPreview] = useState<string | null>(null)
-  const [fileName, setFileName] = useState<string | null>(null)
-
-  const upload = useMutation({
-    mutationFn: async (file: File) => {
-      const fd = new FormData()
-      fd.append('file', file)
-      const kind = mode === 'code' ? 'code' : 'image'
-      return api.post<{ url: string }>(`/live/rooms/${code}/upload?kind=${kind}`, fd)
-    },
-    onSuccess: (r, file) => {
-      setFileUrl(r.url)
-      setFileName(file.name)
-      setPreview(mode === 'image' ? mediaUrl(r.url) : null)
-    },
-  })
-
-  const submit = useMutation({
-    mutationFn: () =>
-      api.post<LiveRoomState>(`/live/rooms/${code}/rounds/${roundKey}/submit`, {
-        content: mode === 'image' ? '' : notes,
-        image_url: fileUrl,
-        link_url: null,
-      }),
-    onSuccess: (data) => {
-      qc.setQueryData(['live-room', code], data)
-      qc.invalidateQueries({ queryKey: ['live-lb', code] })
-    },
-  })
-
-  const locked = disabled || submit.isSuccess
-  const canSend =
-    mode === 'image' ? !!fileUrl : mode === 'answer' ? !!notes.trim() : !!(fileUrl || notes.trim())
-
-  const pickFile = () => {
-    if (!locked && !upload.isPending) fileRef.current?.click()
-  }
-
-  return (
-    <div className="space-y-4">
-      {chatgptUrl ? (
-        <a
-          href={chatgptUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="px-btn px-btn-cyan inline-flex items-center gap-2 w-full sm:w-auto justify-center !text-[11px] !py-4"
-        >
-          OPEN CHATGPT <ExternalLink className="w-3.5 h-3.5" />
-        </a>
-      ) : (
-        <p className="text-lg text-[var(--px-yellow)]">Host hasn&apos;t set a ChatGPT link yet — ask them.</p>
-      )}
-
-      {mode === 'image' && (
-        <div className="space-y-3">
-          <p className="text-xl text-[var(--px-muted)]">Work in ChatGPT, then upload your result image below.</p>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/png,image/jpeg,image/webp,image/gif"
-            className="hidden"
-            disabled={locked || upload.isPending}
-            onChange={(e) => {
-              const f = e.target.files?.[0]
-              e.target.value = ''
-              if (f) upload.mutate(f)
-            }}
-          />
-          <div className="px-drop" style={{ minHeight: 160 }}>
-            {preview || fileUrl ? (
-              <div className="space-y-3">
-                {preview ? (
-                  <img src={preview} alt="Your upload" className="max-h-48 mx-auto object-contain px-pixel-border bg-black" />
-                ) : (
-                  <p className="text-xl text-[var(--px-green)]">{fileName || 'Image ready'}</p>
-                )}
-                {!locked && (
-                  <button type="button" className="px-btn px-btn-ghost !text-[8px]" onClick={pickFile}>
-                    REPLACE IMAGE
-                  </button>
-                )}
-              </div>
-            ) : (
-              <div className="flex flex-col items-center gap-3 py-2">
-                <ImagePlus className="w-10 h-10 text-[var(--px-cyan)]" aria-hidden />
-                <p className="px-title text-[10px] text-[var(--px-cyan)]">UPLOAD RESULT IMAGE</p>
-                <p className="text-lg text-[var(--px-muted)]">PNG / JPG / WebP</p>
-                <button
-                  type="button"
-                  className="px-btn px-btn-pink !text-[10px] !py-3"
-                  disabled={locked || upload.isPending}
-                  onClick={pickFile}
-                >
-                  {upload.isPending ? 'UPLOADING…' : 'CHOOSE IMAGE'}
-                </button>
-              </div>
-            )}
-          </div>
-          {upload.isError && <p className="text-[var(--px-red)] text-lg">{errorMessage(upload.error)}</p>}
-        </div>
-      )}
-
-      {mode === 'answer' && (
-        <>
-          <p className="text-xl text-[var(--px-muted)]">
-            Work in ChatGPT, then paste your structured answer (include ROOM and PLAYER).
-          </p>
-          <label className="block text-lg text-[var(--px-muted)]">
-            {notesLabel ?? 'Your answer block'}
-            <textarea
-              className="px-textarea mt-1 font-mono text-base"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              disabled={locked}
-              placeholder={notesPlaceholder ?? 'ROOM:\nPLAYER:\nCULPRIT:\nWEAPON:\nLOCATION:\nMOTIVE:\nKEY_CLUE:'}
-              rows={8}
-            />
-          </label>
-        </>
-      )}
-
-      {mode === 'code' && (
-        <>
-          <p className="text-xl text-[var(--px-muted)]">Work in ChatGPT, then upload your corrected code file.</p>
-          <div className="px-drop">
-            {fileUrl ? (
-              <div className="space-y-2 text-center">
-                <FileCode2 className="w-8 h-8 text-[var(--px-cyan)] mx-auto" />
-                <p className="text-xl text-[var(--px-green)]">{fileName || 'Code file ready'}</p>
-                {!locked && (
-                  <button
-                    type="button"
-                    className="px-btn px-btn-ghost !text-[8px]"
-                    onClick={() => {
-                      setFileUrl(null)
-                      setFileName(null)
-                    }}
-                  >
-                    REPLACE FILE
-                  </button>
-                )}
-              </div>
-            ) : (
-              <label className={`flex flex-col items-center gap-2 cursor-pointer ${locked ? 'opacity-50 pointer-events-none' : ''}`}>
-                <FileCode2 className="w-8 h-8 text-[var(--px-cyan)]" />
-                <span className="px-title text-[9px] text-[var(--px-cyan)]">UPLOAD CODE</span>
-                <span className="text-lg text-[var(--px-muted)]">.py .js .ts .java .txt …</span>
-                <input
-                  type="file"
-                  accept=".py,.js,.jsx,.ts,.tsx,.java,.c,.cpp,.h,.cs,.go,.rs,.rb,.php,.html,.css,.sql,.txt,.md,.json,.kt,.swift,text/plain"
-                  className="sr-only"
-                  disabled={locked || upload.isPending}
-                  onChange={(e) => {
-                    const f = e.target.files?.[0]
-                    if (f) upload.mutate(f)
-                  }}
-                />
-              </label>
-            )}
-            {upload.isPending && <p className="text-center text-[var(--px-yellow)] mt-2">Uploading…</p>}
-            {upload.isError && <p className="text-center text-[var(--px-red)] mt-2">{errorMessage(upload.error)}</p>}
-          </div>
-          <label className="block text-lg text-[var(--px-muted)]">
-            Or paste corrected code <span className="opacity-70">(if you didn&apos;t upload a file)</span>
-            <textarea
-              className="px-textarea mt-1 font-mono text-base"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              disabled={locked}
-              placeholder="Paste your fixed code here…"
-              rows={6}
-            />
-          </label>
-        </>
-      )}
-
-      {submit.isError && <p className="text-[var(--px-red)] text-lg">{errorMessage(submit.error)}</p>}
-      {submit.isSuccess && <p className="text-[var(--px-green)] text-lg">LOCKED IN ✓ — watch the board</p>}
-
-      <button
-        type="button"
-        className="px-btn px-btn-pink inline-flex items-center gap-2"
-        disabled={locked || submit.isPending || !canSend}
-        onClick={() => submit.mutate()}
-      >
-        <Upload className="w-3.5 h-3.5" />
-        {submit.isPending ? 'SENDING…' : 'SUBMIT'}
-      </button>
-    </div>
-  )
-}
-
-function RoundShell({
-  state,
-  roundKey,
-  children,
-}: {
+interface ScreenProps {
   state: LiveRoomState
-  roundKey: LiveRoundKey
-  children: React.ReactNode
-}) {
+}
+
+/** Shared frame for the four playable rounds. */
+function Round({ state, roundKey, children }: ScreenProps & { roundKey: LiveRoundKey; children: ReactNode }) {
   const cfg = getRoundConfig(state, roundKey)
-  const left = useCountdown(state)
-  const mine = myRound(state, roundKey)
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr] arena-fade-up">
-      <div className="px-panel px-panel-glow p-5 sm:p-7 space-y-4 relative overflow-hidden">
-        <div className="absolute inset-0 px-scan opacity-20 pointer-events-none" aria-hidden />
-        <div className="relative space-y-4">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="px-title text-[9px] text-[var(--px-cyan)] mb-2">{ROUND_BADGE[roundKey]}</p>
-              <h2 className="px-title text-xs sm:text-sm">{cfg.title}</h2>
-            </div>
-            {left != null && state.subphase === 'writing' && (
-              <div className="text-right">
-                <p className="text-sm text-[var(--px-muted)] mb-1">PLAY</p>
-                <p className="px-timer">{formatClock(left)}</p>
-              </div>
-            )}
-            {left != null && state.subphase === 'reveal' && (
-              <div className="text-right">
-                <p className="text-sm text-[var(--px-muted)] mb-1">LOOK</p>
-                <p className="px-timer">{formatClock(left)}</p>
-              </div>
-            )}
+    <div className="lv-main">
+      <section className="lv-stage" data-subphase={state.subphase}>
+        <div className="lv-stage-head">
+          <div>
+            <p className="lv-kicker">{ROUND_BADGE[roundKey]}</p>
+            <h2 className="lv-title">{cfg.title}</h2>
           </div>
-          {cfg.instructions && <p className="text-xl text-[var(--px-muted)]">{cfg.instructions}</p>}
-          {mine?.submitted && (
-            <p className="text-lg text-[var(--px-green)]">
-              Submitted{mine.score != null ? ` · score ${mine.score}/${mine.max_score}` : ' · awaiting host score'}
-            </p>
-          )}
-          {children}
+          <Countdown state={state} cfg={cfg} />
         </div>
-      </div>
+        {/* Keyed so that each step of the round makes its own entrance. */}
+        <div key={state.subphase} className="lv-stage-body">
+          {state.subphase === 'results' ? (
+            <div className="lv-results">
+              <MyResult state={state} roundKey={roundKey} />
+              <Podium code={state.code} />
+            </div>
+          ) : (
+            children
+          )}
+        </div>
+      </section>
       <LiveLeaderboard code={state.code} />
     </div>
   )
 }
 
-function ImageCreationScreen({ state, roundKey }: { state: LiveRoomState; roundKey: 'image_creation_1' | 'image_creation_2' }) {
-  const cfg = getRoundConfig(state, roundKey)
-  const mine = myRound(state, roundKey)
-  const img = cfg.reference_image_url ? mediaUrl(cfg.reference_image_url) : null
-  const roundLabel = roundKey === 'image_creation_1' ? 'Round 1' : 'Round 2'
-
+function Idle({ art, title, line }: { art: ReactNode; title: string; line: string }) {
   return (
-    <RoundShell state={state} roundKey={roundKey}>
+    <div className="lv-idle">
+      {art}
+      <p className="lv-idle-title">
+        {title}
+        <span className="px-blink">_</span>
+      </p>
+      <p className="lv-big-note">{line}</p>
+    </div>
+  )
+}
+
+/* ---- Image Creation: a darkroom ----------------------------------------------- */
+
+function ImageScreen({ state, roundKey }: ScreenProps & { roundKey: 'image_creation_1' | 'image_creation_2' }) {
+  const cfg = getRoundConfig(state, roundKey)
+  const img = cfg.reference_image_url ? mediaUrl(cfg.reference_image_url) : null
+  return (
+    <Round state={state} roundKey={roundKey}>
       {state.subphase === 'idle' && (
-        <p className="text-2xl text-[var(--px-yellow)]">
-          Host is priming Image Creation {roundLabel}… <span className="px-blink">█</span>
-        </p>
+        <Idle
+          art={<Camera />}
+          title="LOADING FILM"
+          line={cfg.instructions || 'A picture is about to appear, and then disappear. Remember everything.'}
+        />
       )}
       {state.subphase === 'reveal' && (
-        <div className="space-y-3">
-          <p className="text-xl text-[var(--px-pink)]">Memorize this image — then recreate it in ChatGPT.</p>
+        <div className="lv-reveal">
           {img ? (
-            <img src={img} alt="Reference" className="w-full max-h-[420px] object-contain px-pixel-border bg-black" />
+            <Print>
+              <img src={img} alt="Picture to memorise" />
+              <p className="lv-reveal-line">Memorise it. You'll recreate it in ChatGPT.</p>
+            </Print>
           ) : (
-            <div className="px-pixel-border p-10 text-center text-[var(--px-muted)] text-xl">
-              No reference image configured yet.
-            </div>
+            <p className="lv-big-note">The host hasn't added a picture for this round yet.</p>
           )}
         </div>
       )}
-      {state.subphase === 'writing' && (
-        <div className="space-y-4">
-          <p className="text-xl">
-            Reference is hidden. Open ChatGPT, recreate the image, then <span className="text-[var(--px-pink)]">upload your result</span>.
-          </p>
-          {mine?.submitted ? (
-            <p className="text-[var(--px-green)] text-xl">You&apos;re locked in. Watch the board.</p>
-          ) : (
-            <ArtifactSubmit code={state.code} roundKey={roundKey} chatgptUrl={cfg.chatgpt_url} mode="image" />
-          )}
-        </div>
-      )}
-      {state.subphase === 'results' && (
-        <p className="text-2xl text-[var(--px-cyan)]">{roundLabel} results — check the temporary leaderboard.</p>
-      )}
-    </RoundShell>
+      {state.subphase === 'writing' &&
+        (myRound(state, roundKey)?.submitted ? (
+          <div className="lv-reveal">
+            <Print className="dr-sent">
+              <LockedIn stamp="LOCKED IN" line="Your picture is with the host. Watch the board." />
+            </Print>
+          </div>
+        ) : (
+          <>
+            <p className="lv-lead">The picture is gone. Recreate it from memory.</p>
+            <Submit code={state.code} roundKey={roundKey} chatgptUrl={cfg.chatgpt_url} mode="image" />
+          </>
+        ))}
+    </Round>
   )
 }
+export const ImageCreation1Screen = ({ state }: ScreenProps) => <ImageScreen state={state} roundKey="image_creation_1" />
+export const ImageCreation2Screen = ({ state }: ScreenProps) => <ImageScreen state={state} roundKey="image_creation_2" />
 
-export function ImageCreation1Screen({ state }: { state: LiveRoomState }) {
-  return <ImageCreationScreen state={state} roundKey="image_creation_1" />
-}
+/* ---- Masterclass: live broadcast ---------------------------------------------- */
 
-export function ImageCreation2Screen({ state }: { state: LiveRoomState }) {
-  return <ImageCreationScreen state={state} roundKey="image_creation_2" />
-}
-
-export function MasterclassScreen({ state }: { state: LiveRoomState }) {
+export function MasterclassScreen({ state }: ScreenProps) {
   const cfg = getMasterclassConfig(state)
-  const [tipIdx, setTipIdx] = useState(0)
   const tips = cfg.tips?.length ? cfg.tips : ['Stay curious', 'Prompt with constraints', 'Iterate fast']
-
+  const [tip, setTip] = useState(0)
   useEffect(() => {
-    const t = setInterval(() => setTipIdx((i) => (i + 1) % tips.length), 4200)
+    const t = setInterval(() => setTip((i) => (i + 1) % tips.length), 7000)
     return () => clearInterval(t)
   }, [tips.length])
+  const text = tips[tip % tips.length]!
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr] arena-fade-up">
-      <div className="px-panel px-panel-glow p-6 sm:p-10 relative overflow-hidden min-h-[340px]">
-        <div className="absolute inset-0 px-scan opacity-30 pointer-events-none" aria-hidden />
-        <div className="absolute -right-8 top-8 w-40 h-40 rounded-full border-4 border-[var(--px-cyan)] opacity-20 animate-pulse" aria-hidden />
-        <div className="absolute left-6 bottom-10 w-24 h-24 border-4 border-[var(--px-pink)] opacity-25 rotate-12" aria-hidden />
-        <div className="relative space-y-5 text-center sm:text-left">
-          <p className="px-title text-[9px] text-[var(--px-yellow)]">INTERMISSION</p>
-          <h2 className="px-title text-sm sm:text-base text-[var(--px-cyan)]">{cfg.title}</h2>
-          <p className="px-title text-xs sm:text-sm">{cfg.headline}</p>
-          <p className="text-xl sm:text-2xl text-[var(--px-muted)] max-w-xl">{cfg.body}</p>
-          <div className="px-pixel-border bg-black/40 p-4 mt-4">
-            <p className="text-sm text-[var(--px-muted)] mb-2">PROMPT TIP</p>
-            <p key={tipIdx} className="text-2xl text-[var(--px-green)] arena-fade-up">
-              {tips[tipIdx]}
-            </p>
+    <div className="lv-main">
+      <section className="lv-stage lv-broadcast">
+        <div className="lv-stage-head">
+          <p className="lv-onair">ON AIR</p>
+          <div className="lv-meter" aria-hidden>
+            {Array.from({ length: 14 }, (_, i) => (
+              <i key={i} style={{ animationDuration: `${0.7 + ((i * 5) % 7) * 0.13}s`, animationDelay: `${-i * 0.21}s` }} />
+            ))}
           </div>
-          <p className="text-lg text-[var(--px-pink)]">
-            Listen up — next challenge soon <span className="px-blink">█</span>
+        </div>
+        <div className="lv-broadcast-body">
+          <p className="lv-kicker">{cfg.title}</p>
+          <h2 className="lv-headline">{cfg.headline}</h2>
+          <p className="lv-big-note">{cfg.body}</p>
+        </div>
+        <div className="lv-teletext">
+          <p>
+            Prompt tip {(tip % tips.length) + 1}/{tips.length}
+          </p>
+          <p key={tip} className="lv-typed" style={{ animationTimingFunction: `steps(${Math.max(1, text.length)})` }}>
+            {text}
           </p>
         </div>
-      </div>
+        <div className="lv-bars" aria-hidden />
+      </section>
       <LiveLeaderboard code={state.code} />
     </div>
   )
 }
 
-export function MurderMysteryScreen({ state }: { state: LiveRoomState }) {
+/* ---- Murder Mystery: a case file ---------------------------------------------- */
+
+export function MurderMysteryScreen({ state }: ScreenProps) {
   const cfg = getRoundConfig(state, 'murder_mystery')
-  const mine = myRound(state, 'murder_mystery')
-  const template = (cfg.answer_template || '')
-    .replace(/<room-code>/gi, state.code)
-    .replace(/\{room\}/gi, state.code)
-
-  const playing = state.subphase === 'writing'
-
+  const template =
+    (cfg.answer_template || '').replace(/<room-code>/gi, state.code).replace(/\{room\}/gi, state.code) ||
+    'ROOM:\nPLAYER:\nCULPRIT:\nWEAPON:\nLOCATION:\nMOTIVE:\nKEY_CLUE:'
   return (
-    <RoundShell state={state} roundKey="murder_mystery">
-      {!playing && (
-        <p className="text-2xl text-[var(--px-yellow)]">
-          Waiting for host to start Murder Mystery… <span className="px-blink">█</span>
-        </p>
+    <Round state={state} roundKey="murder_mystery">
+      {(state.subphase === 'idle' || state.subphase === 'reveal') && (
+        <Idle
+          art={
+            <div className="lv-folder" aria-hidden>
+              <span className="lv-folder-tab">CASE {state.code}</span>
+              <span className="lv-folder-stamp">SEALED</span>
+              <span className="lv-torch" />
+            </div>
+          }
+          title="THE CASE IS SEALED"
+          line={cfg.instructions || 'The host opens the file soon. Trust nobody in this room.'}
+        />
       )}
-      {playing && (
-        <div className="space-y-3">
-          {mine?.submitted ? (
-            <p className="text-[var(--px-green)] text-xl">Case filed. Watch the board.</p>
-          ) : (
-            <ArtifactSubmit
+      {state.subphase === 'writing' &&
+        (myRound(state, 'murder_mystery')?.submitted ? (
+          <LockedIn stamp="CASE FILED" line="Your accusation is on record. Watch the board." />
+        ) : (
+          <>
+            <p className="lv-lead">{cfg.instructions || 'Question the suspects in ChatGPT, then name the culprit.'}</p>
+            <Submit
               code={state.code}
               roundKey="murder_mystery"
               chatgptUrl={cfg.chatgpt_url}
               mode="answer"
-              notesLabel="Your answer block"
-              notesPlaceholder={template || 'ROOM:\nPLAYER:\nCULPRIT:\nWEAPON:\nLOCATION:\nMOTIVE:\nKEY_CLUE:'}
+              placeholder={template}
             />
-          )}
-        </div>
-      )}
-    </RoundShell>
+          </>
+        ))}
+    </Round>
   )
 }
 
-export function CodeFixScreen({ state }: { state: LiveRoomState }) {
+/* ---- Code Fix: a terminal with bugs in it ------------------------------------- */
+
+function Bug({ style }: { style?: React.CSSProperties }) {
+  return (
+    <svg className="lv-bug" style={style} viewBox="0 0 11 8" shapeRendering="crispEdges" aria-hidden>
+      <path fill="#ff5c5c" d="M3 1h5v1h1v4H8v1H3V6H2V2h1z" />
+      <path fill="#0a0305" d="M5 1h1v6H5zM3 3h1v1H3zM7 4h1v1H7z" />
+      <path className="lv-step-a" fill="#ff5c5c" d="M1 1h1v1H1zM0 4h2v1H0zM1 7h1v1H1zM9 1h1v1H9zM9 4h2v1H9zM9 7h1v1H9zM4 0h1v1H4z" />
+      <path className="lv-step-b" fill="#ff5c5c" d="M0 2h2v1H0zM1 4h1v1H1zM0 6h2v1H0zM9 2h2v1H9zM9 4h1v1H9zM9 6h2v1H9zM6 0h1v1H6z" />
+    </svg>
+  )
+}
+
+export function CodeFixScreen({ state }: ScreenProps) {
   const cfg = getRoundConfig(state, 'code_fix')
-  const mine = myRound(state, 'code_fix')
-  const playing = state.subphase === 'writing'
-
   return (
-    <RoundShell state={state} roundKey="code_fix">
-      {!playing && (
-        <p className="text-2xl text-[var(--px-yellow)]">
-          Waiting for host to start Code Fix… <span className="px-blink">█</span>
-        </p>
+    <Round state={state} roundKey="code_fix">
+      {(state.subphase === 'idle' || state.subphase === 'reveal') && (
+        <Idle
+          art={
+            <div className="lv-terminal" aria-hidden>
+              <p>&gt; run arena.exe</p>
+              <p>&gt; loading challenge</p>
+              <p className="lv-red">! something is moving in the code</p>
+              <Bug style={{ top: '18%', animationDuration: '9s' }} />
+              <Bug style={{ top: '52%', animationDuration: '13s', animationDelay: '-6s' }} />
+              <Bug style={{ top: '76%', animationDuration: '7s', animationDelay: '-3s' }} />
+            </div>
+          }
+          title="COMPILING BUGS"
+          line={cfg.instructions || 'Broken code is on its way. Get ChatGPT ready.'}
+        />
       )}
-      {playing && (
-        <div className="space-y-3">
-          {mine?.submitted ? (
-            <p className="text-[var(--px-green)] text-xl">Submitted. Watch the board.</p>
-          ) : (
-            <ArtifactSubmit code={state.code} roundKey="code_fix" chatgptUrl={cfg.chatgpt_url} mode="code" />
-          )}
-        </div>
-      )}
-    </RoundShell>
+      {state.subphase === 'writing' &&
+        (myRound(state, 'code_fix')?.submitted ? (
+          <LockedIn stamp="PATCH SENT" line="Your fix is with the host. Watch the board." />
+        ) : (
+          <>
+            <p className="lv-lead">{cfg.instructions || 'Find the bug with ChatGPT and bring back working code.'}</p>
+            <Submit
+              code={state.code}
+              roundKey="code_fix"
+              chatgptUrl={cfg.chatgpt_url}
+              mode="code"
+              placeholder="Paste your fixed code here…"
+            />
+          </>
+        ))}
+    </Round>
   )
 }
 
-export function FinishedScreen({ state }: { state: LiveRoomState }) {
+/* ---- Game over ---------------------------------------------------------------- */
+
+export function FinishedScreen({ state }: ScreenProps) {
+  const me = useLeaderboard(state.code).data?.find((r) => r.is_me)
+  const points = useCountUp(state.my_points)
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr] arena-fade-up">
-      <div className="px-panel px-panel-glow p-8 text-center space-y-4 relative overflow-hidden">
-        <div className="absolute inset-0 px-scan opacity-25" aria-hidden />
-        <div className="relative space-y-4">
-          <p className="px-title text-[10px] text-[var(--px-pink)]">GAME OVER</p>
-          <h2 className="px-title text-sm sm:text-base">Thanks for playing</h2>
-          <p className="text-2xl text-[var(--px-muted)]">Your session score: {state.my_points} pts</p>
-          <p className="text-xl">Final temporary board is locked to this room.</p>
+    <div className="lv-main">
+      <section className="lv-stage lv-over">
+        <p className="lv-over-title">GAME OVER</p>
+        <Podium code={state.code} />
+        <div className="lv-over-me">
+          {me && <PlayerSprite id={me.user_id} />}
+          <p>
+            You finished {me ? <b>#{me.rank}</b> : null} with <b>{points} pts</b>
+          </p>
         </div>
-      </div>
-      <LiveLeaderboard code={state.code} />
+        <div className="lv-over-links">
+          <Link to="/arena" className="px-btn">
+            Enter a new code
+          </Link>
+          <Link to="/leaderboard" className="px-btn px-btn-ghost">
+            Season board
+          </Link>
+        </div>
+      </section>
+      <LiveLeaderboard code={state.code} final />
     </div>
   )
 }

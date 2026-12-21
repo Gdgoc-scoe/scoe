@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
@@ -85,6 +85,41 @@ class RoomConfig(BaseModel):
     )
 
 
+# ---- look of the Arena (site-wide, set in Admin -> Live Arena) ----
+
+# Strict hex only: these end up in inline styles on every player's screen.
+HexColor = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
+
+
+class WarpTheme(BaseModel):
+    """The tunnel between the TV and a room."""
+
+    intensity: Literal["calm", "normal", "wild"] = "calm"
+    speed: float = Field(default=1.0, ge=0.5, le=2.0)  # 2 = twice as fast
+    colors: list[HexColor] = Field(default_factory=lambda: ["#4cc9f0", "#7b6cf6", "#2a6fdb"], min_length=1, max_length=4)
+    background: HexColor = "#05060f"
+
+
+class ScreenTheme(BaseModel):
+    accent: HexColor
+    second: HexColor
+    background: HexColor
+
+
+def _screen(accent: str, second: str, background: str) -> Any:
+    return Field(default_factory=lambda: ScreenTheme(accent=accent, second=second, background=background))
+
+
+class ArenaTheme(BaseModel):
+    warp: WarpTheme = Field(default_factory=WarpTheme)
+    lobby: ScreenTheme = _screen("#4cd7f6", "#8b7cf8", "#070b16")
+    image: ScreenTheme = _screen("#ff6b57", "#ffb48a", "#150609")
+    masterclass: ScreenTheme = _screen("#ffd166", "#5cc8ff", "#0a1030")
+    mystery: ScreenTheme = _screen("#e6d3a8", "#ef4b5a", "#0a0d14")
+    code: ScreenTheme = _screen("#4ff0a0", "#ff6474", "#03110b")
+    finished: ScreenTheme = _screen("#ffd166", "#f062c0", "#130822")
+
+
 class LiveRoomCreate(BaseModel):
     title: str = Field(min_length=2, max_length=200)
     config: RoomConfig | None = None
@@ -155,6 +190,7 @@ class LiveRoomState(ORM):
     config: dict[str, Any]  # public-safe config (no scoring_keywords)
     my_rounds: list[MyRoundStatus] = Field(default_factory=list)
     my_points: int = 0
+    theme: ArenaTheme = Field(default_factory=ArenaTheme)
 
 
 class LiveRoomAdmin(LiveRoomState):
