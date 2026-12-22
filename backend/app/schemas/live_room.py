@@ -36,7 +36,6 @@ class ChallengeConfig(BaseModel):
     reference_image_url: SafeUrl = None
     reveal_image_url: SafeUrl = None  # optional second reveal asset
     chatgpt_url: SafeUrl = None
-    gemini_url: SafeUrl = None  # players pick either assistant
     answer_template: str = ""  # shown to players (murder mystery structured proof)
     scoring_keywords: list[str] = Field(default_factory=list)  # admin-only; stripped from public config
     # Murder mystery: the right answers (admin-only). Several accepted answers can be split with |.

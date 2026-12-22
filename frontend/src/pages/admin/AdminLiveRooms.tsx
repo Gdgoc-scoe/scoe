@@ -45,7 +45,6 @@ const emptyRound = (title: string, instructions: string): LiveRoundConfig => ({
   reference_image_url: '',
   reveal_image_url: '',
   chatgpt_url: '',
-  gemini_url: '',
   answer_template: '',
   scoring_keywords: [],
 })
@@ -325,18 +324,11 @@ function ChallengeEditor({
           />
         </Field>
       )}
-      <Field label="ChatGPT link" hint="Players choose ChatGPT or Gemini. Leave one empty to offer only the other.">
+      <Field label="ChatGPT link" hint="The play button for this round.">
         <Input
           value={value.chatgpt_url ?? ''}
           onChange={(e) => onChange({ ...value, chatgpt_url: e.target.value })}
           placeholder="https://chatgpt.com/…"
-        />
-      </Field>
-      <Field label="Gemini link">
-        <Input
-          value={value.gemini_url ?? ''}
-          onChange={(e) => onChange({ ...value, gemini_url: e.target.value })}
-          placeholder="https://gemini.google.com/…"
         />
       </Field>
       {showAnswerTemplate && (
@@ -351,17 +343,10 @@ function ChallengeEditor({
       {showAnswerKey && (
         <div className="space-y-2">
           <p className="text-xs text-ink-3">
-            Right answers (players never see these). Scored automatically: each right line counts, and filing early adds up to the
-            speed bonus, in proportion to right answers. Accept several answers with | (for example: butler|james).
+            Players fill in the verdict form for "The Last Guest": team name and members, then they choose the culprit, motive,
+            key evidence and biggest contradiction. Scored automatically (the four count equally), and filing early adds up to
+            the speed bonus, in proportion to right answers.
           </p>
-          {(['CULPRIT', 'WEAPON', 'LOCATION', 'MOTIVE', 'KEY_CLUE'] as const).map((k) => (
-            <Field key={k} label={k.replace('_', ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase())}>
-              <Input
-                value={value.answer_key?.[k] ?? ''}
-                onChange={(e) => onChange({ ...value, answer_key: { ...(value.answer_key ?? {}), [k]: e.target.value } })}
-              />
-            </Field>
-          ))}
           <Field label="Max speed bonus">
             <Input type="number" value={value.speed_bonus ?? 0} onChange={(e) => onChange({ ...value, speed_bonus: Number(e.target.value) })} />
           </Field>

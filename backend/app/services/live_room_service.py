@@ -49,7 +49,7 @@ from app.schemas.live_room import (
     ScoreImportOut,
     ScoreIn,
 )
-from app.services import live_quiz
+from app.services import live_case, live_quiz
 
 # phase → round_key for playable challenges
 PHASE_TO_ROUND: dict[RoomPhase, RoundKey] = {
@@ -123,6 +123,8 @@ def _public_config(cfg: dict) -> dict:
             cleaned = dict(block)
             cleaned.pop("scoring_keywords", None)
             cleaned.pop("answer_key", None)
+            if key == "murder_mystery":
+                cleaned["form"] = live_case.public_form()
             if key == QUIZ:
                 cleaned["question_count"] = len(cleaned.pop("questions", []))
             out[key] = cleaned
@@ -425,33 +427,12 @@ def _require_member(db: Session, room: LiveRoom, user: User) -> LiveRoomMember:
     return m
 
 
-CASE_FIELDS = ("ROOM", "PLAYER", "CULPRIT", "WEAPON", "LOCATION", "MOTIVE", "KEY_CLUE")
-GRADED_FIELDS = CASE_FIELDS[2:]
-
-
-def parse_case(content: str) -> dict[str, str]:
-    """The murder mystery answer block, line by line: {"CULPRIT": "...", ...}."""
-    out = {k: "" for k in CASE_FIELDS}
-    for line in (content or "").splitlines():
-        key, sep, value = line.partition(":")
-        key = key.strip().upper().replace(" ", "_")
-        if sep and key in out:
-            out[key] = value.strip()
-    return out
+parse_case = live_case.parse  # the murder mystery entry, as {"CULPRIT": "...", ...}
 
 
 def _score_case(content: str, block: dict, room: LiveRoom, now) -> int | None:
-    """Right answers, plus a bonus for filing early that grows with how many are right."""
-    key = {k.upper(): v for k, v in (block.get("answer_key") or {}).items() if str(v).strip()}
-    graded = [f for f in GRADED_FIELDS if f in key]
-    if not graded:
-        return None
-    given = parse_case(content)
-    right = sum(
-        any(a.strip().lower() and a.strip().lower() in given[f].lower() for a in str(key[f]).split("|"))
-        for f in graded
-    )
-    share = right / len(graded)
+    """Right answers on the verdict form, plus a bonus for filing early that grows with how many are right."""
+    share = live_case.correctness(content)
     max_points = int(block.get("max_points") or 100)
     left = 0.0
     if room.phase_deadline_at and room.phase_started_at:
