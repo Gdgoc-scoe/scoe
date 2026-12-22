@@ -12,9 +12,9 @@ import { CHANNELS, channelOf } from './liveHelpers'
 import { ChannelCard } from './live/ChannelCard'
 import { useCountUp } from './live/hooks'
 import { Scene } from './live/Scene'
+import { QuizScreen } from './QuizScreen'
 import { WaitingScreen } from './WaitingScreen'
 import {
-  CodeFixScreen,
   FinishedScreen,
   ImageCreation1Screen,
   ImageCreation2Screen,
@@ -30,7 +30,7 @@ const SCREENS = {
   image_creation_2: ImageCreation2Screen,
   masterclass: MasterclassScreen,
   murder_mystery: MurderMysteryScreen,
-  code_fix: CodeFixScreen,
+  quiz: QuizScreen,
   finished: FinishedScreen,
 }
 

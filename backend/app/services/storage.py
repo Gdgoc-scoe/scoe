@@ -35,34 +35,6 @@ def sniff_image(data: bytes) -> tuple[str, str]:
     raise bad_request("unsupported_file", "Upload a PNG, JPEG, WebP or GIF image")
 
 
-_CODE_EXTS = {
-    "py",
-    "js",
-    "jsx",
-    "ts",
-    "tsx",
-    "java",
-    "c",
-    "cpp",
-    "cc",
-    "h",
-    "hpp",
-    "cs",
-    "go",
-    "rs",
-    "rb",
-    "php",
-    "html",
-    "css",
-    "sql",
-    "txt",
-    "md",
-    "json",
-    "kt",
-    "swift",
-}
-
-
 def _store_bytes(data: bytes, folder: str, ext: str, mime: str) -> str:
     s = get_settings()
     name = f"{folder}/{secrets.token_hex(12)}.{ext}"
@@ -98,27 +70,4 @@ def save_image(data: bytes, folder: str) -> str:
     if len(data) > s.max_upload_mb * 1024 * 1024:
         raise bad_request("file_too_large", f"Images must be under {s.max_upload_mb} MB")
     ext, mime = sniff_image(data)
-    return _store_bytes(data, folder, ext, mime)
-
-
-def save_code_file(data: bytes, folder: str, filename: str | None = None) -> str:
-    """Store a text/code artifact for the code-fix round. Returns public URL."""
-    s = get_settings()
-    if len(data) == 0:
-        raise bad_request("empty_file", "The file is empty")
-    if len(data) > s.max_upload_mb * 1024 * 1024:
-        raise bad_request("file_too_large", f"Files must be under {s.max_upload_mb} MB")
-
-    ext = (Path(filename or "solution.txt").suffix.lstrip(".") or "txt").lower()
-    if ext not in _CODE_EXTS:
-        raise bad_request(
-            "unsupported_file",
-            "Upload a code/text file (.py, .js, .ts, .java, .txt, …)",
-        )
-    try:
-        data.decode("utf-8")
-    except UnicodeDecodeError as exc:
-        raise bad_request("unsupported_file", "Code files must be UTF-8 text") from exc
-
-    mime = "text/plain; charset=utf-8"
     return _store_bytes(data, folder, ext, mime)

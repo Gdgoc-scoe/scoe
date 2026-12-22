@@ -84,7 +84,7 @@ export function Splash({ onComplete }: { onComplete: () => void }) {
           </svg>
         </div>
         <div className="orbit-word">
-          {Array.from('GDG SCOE').map((letter, i) => <span key={i} style={{ color: ['#4285f4', '#ea4335', '#fbbc04'][i] }}>{letter === ' ' ? '\u00a0' : letter}</span>)}
+          {Array.from('GDGoC SCOE').map((letter, i) => <span key={i} style={{ color: ['#4285f4', '#ea4335', '#fbbc04'][i] }}>{letter === ' ' ? '\u00a0' : letter}</span>)}
         </div>
         <div className="orbit-rule" />
       </div>

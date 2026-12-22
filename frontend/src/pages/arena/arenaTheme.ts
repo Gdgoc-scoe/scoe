@@ -9,7 +9,7 @@ export const DEFAULT_THEME: ArenaTheme = {
   image: { accent: '#ff6b57', second: '#ffb48a', background: '#150609' },
   masterclass: { accent: '#ffd166', second: '#5cc8ff', background: '#0a1030' },
   mystery: { accent: '#e6d3a8', second: '#ef4b5a', background: '#0a0d14' },
-  code: { accent: '#4ff0a0', second: '#ff6474', background: '#03110b' },
+  quiz: { accent: '#ffd23f', second: '#ff4f8b', background: '#22061c' },
   finished: { accent: '#ffd166', second: '#f062c0', background: '#130822' },
 }
 
@@ -20,7 +20,7 @@ export const SCREEN_OF: Record<RoomLookKey, ScreenKey> = {
   image: 'image',
   class: 'masterclass',
   mystery: 'mystery',
-  code: 'code',
+  quiz: 'quiz',
   over: 'finished',
 }
 

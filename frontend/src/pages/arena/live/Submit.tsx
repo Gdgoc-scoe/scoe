@@ -5,11 +5,9 @@ import type { LiveRoomState, LiveRoundKey } from '../../../lib/types'
 import { Peg } from './Darkroom'
 import { arenaSound } from '../arenaSound'
 
-export type SubmitMode = 'image' | 'answer' | 'code'
+export type SubmitMode = 'image' | 'answer'
 
 const IMAGE_TYPES = 'image/png,image/jpeg,image/webp,image/gif'
-const CODE_TYPES =
-  '.py,.js,.jsx,.ts,.tsx,.java,.c,.cpp,.h,.cs,.go,.rs,.rb,.php,.html,.css,.sql,.txt,.md,.json,.kt,.swift,text/plain'
 
 /** Three moves: open ChatGPT, bring the result back, lock it in. */
 export function Submit({
@@ -36,11 +34,11 @@ export function Submit({
     mutationFn: async (picked: File) => {
       const fd = new FormData()
       fd.append('file', picked)
-      return api.post<{ url: string }>(`/live/rooms/${code}/upload?kind=${mode === 'code' ? 'code' : 'image'}`, fd)
+      return api.post<{ url: string }>(`/live/rooms/${code}/upload`, fd)
     },
     onSuccess: (r, picked) => {
       setFile({ url: r.url, name: picked.name })
-      arenaSound.play(mode === 'image' ? 'shutter' : 'coin')
+      arenaSound.play('shutter')
     },
     onError: () => arenaSound.play('error'),
   })
@@ -61,7 +59,7 @@ export function Submit({
   })
 
   const locked = submit.isSuccess || submit.isPending
-  const ready = mode === 'image' ? !!file : mode === 'answer' ? !!notes.trim() : !!(file || notes.trim())
+  const ready = mode === 'image' ? !!file : !!notes.trim()
   const step = ready ? 3 : opened ? 2 : 1
 
   const take = (picked: File | undefined) => {
@@ -88,23 +86,19 @@ export function Submit({
       <input
         ref={fileRef}
         type="file"
-        accept={mode === 'image' ? IMAGE_TYPES : CODE_TYPES}
+        accept={IMAGE_TYPES}
         className="hidden"
         onChange={(e) => {
           take(e.target.files?.[0])
           e.target.value = ''
         }}
       />
-      {file && mode === 'image' ? (
+      {file ? (
         // Remounting per upload replays the photo developing.
         <figure key={file.url} className="lv-photo">
           <img src={mediaUrl(file.url) ?? ''} alt="Your upload" />
           <figcaption>{file.name}</figcaption>
         </figure>
-      ) : file ? (
-        <p className="lv-disk-name">
-          <Disk /> {file.name}
-        </p>
       ) : (
         idle
       )}
@@ -114,7 +108,7 @@ export function Submit({
         disabled={locked || upload.isPending}
         onClick={() => fileRef.current?.click()}
       >
-        {upload.isPending ? 'Uploading…' : file ? 'Replace' : mode === 'image' ? 'Choose image' : 'Choose file'}
+        {upload.isPending ? 'Uploading…' : file ? 'Replace' : 'Choose image'}
       </button>
       {upload.isError && <p className="lv-error" role="alert">{errorMessage(upload.error)}</p>}
     </div>
@@ -122,7 +116,7 @@ export function Submit({
 
   return (
     <ol className="lv-moves" data-mode={mode}>
-      <Move n={1} step={step} pegged={mode === 'image'} title={mode === 'image' ? 'Recreate it in ChatGPT' : mode === 'answer' ? 'Investigate in ChatGPT' : 'Debug it with ChatGPT'}>
+      <Move n={1} step={step} pegged={mode === 'image'} title={mode === 'image' ? 'Recreate it in ChatGPT' : 'Investigate in ChatGPT'}>
         {chatgptUrl ? (
           <a
             href={chatgptUrl}
@@ -142,18 +136,12 @@ export function Submit({
         n={2}
         step={step}
         pegged={mode === 'image'}
-        title={mode === 'image' ? 'Bring your picture back' : mode === 'answer' ? 'File your report' : 'Bring the fixed code back'}
+        title={mode === 'image' ? 'Bring your picture back' : 'File your report'}
       >
         {mode === 'image' && dropzone(<p className="lv-muted">Drop it here, or choose a file. PNG, JPG or WebP.</p>)}
-        {mode === 'code' &&
-          dropzone(
-            <p className="lv-muted">
-              <Disk /> Drop your file here, or choose one.
-            </p>,
-          )}
         {mode !== 'image' && (
           <label className="lv-notes">
-            <span>{mode === 'answer' ? 'Fill in every line you can' : 'Or paste the fixed code'}</span>
+            <span>Fill in every line you can</span>
             <textarea
               value={notes}
               onChange={(e) => {
@@ -162,7 +150,7 @@ export function Submit({
               }}
               disabled={locked}
               placeholder={placeholder}
-              rows={mode === 'answer' ? 9 : 6}
+              rows={9}
               spellCheck={false}
             />
           </label>
@@ -201,16 +189,6 @@ function Move({ n, step, title, pegged, children }: { n: number; step: number; t
       </p>
       <div className="lv-move-body">{children}</div>
     </li>
-  )
-}
-
-function Disk() {
-  return (
-    <svg className="lv-disk" viewBox="0 0 12 12" shapeRendering="crispEdges" aria-hidden>
-      <path fill="currentColor" d="M0 0h10v1h1v1h1v10H0z" />
-      <path fill="#04140a" d="M3 0h5v4H3zM2 7h8v5H2z" />
-      <path fill="currentColor" d="M6 1h1v2H6zM3 8h6v1H3zM3 10h4v1H3z" />
-    </svg>
   )
 }
 

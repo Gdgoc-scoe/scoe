@@ -418,10 +418,10 @@ export type RoomPhase =
   | 'image_creation_2'
   | 'masterclass'
   | 'murder_mystery'
-  | 'code_fix'
+  | 'quiz'
   | 'finished'
 export type RoomSubphase = 'idle' | 'reveal' | 'writing' | 'results'
-export type LiveRoundKey = 'image_creation_1' | 'image_creation_2' | 'murder_mystery' | 'code_fix'
+export type LiveRoundKey = 'image_creation_1' | 'image_creation_2' | 'murder_mystery'
 
 export interface LiveRoundConfig {
   title: string
@@ -443,16 +443,45 @@ export interface LiveMasterclassConfig {
   tips: string[]
 }
 
+export interface LiveQuizQuestion {
+  prompt: string
+  options: string[]
+  /** Which option is right, 0 to 3. */
+  correct: number
+}
+export interface LiveQuizConfig {
+  title: string
+  instructions: string
+  question_seconds: number
+  points_per_question: number
+  speed_bonus: number
+  /** Admin only: players get question_count instead. */
+  questions?: LiveQuizQuestion[]
+  question_count?: number
+}
+
+/** Where you are in a started quiz. */
+export interface LiveQuizState {
+  stage: 'ready' | 'question' | 'finished' | 'done'
+  index: number
+  total: number
+  ends_at: string
+  prompt: string
+  options: string[]
+  /** Right or wrong, per answer so far. */
+  results: boolean[]
+}
+
 export interface LiveRoomConfig {
   image_creation_1: LiveRoundConfig
   image_creation_2: LiveRoundConfig
   masterclass: LiveMasterclassConfig
   murder_mystery: LiveRoundConfig
-  code_fix: LiveRoundConfig
+  quiz: LiveQuizConfig
 }
 
 export interface MyRoundStatus {
-  round_key: LiveRoundKey
+  round_key: LiveRoundKey | 'quiz'
   submitted: boolean
   score: number | null
   max_score: number | null
@@ -472,6 +501,7 @@ export interface LiveRoomState {
   config: LiveRoomConfig
   my_rounds: MyRoundStatus[]
   my_points: number
+  quiz?: LiveQuizState | null
   theme?: ArenaTheme
 }
 
@@ -494,7 +524,7 @@ export interface ArenaTheme {
   image: ScreenTheme
   masterclass: ScreenTheme
   mystery: ScreenTheme
-  code: ScreenTheme
+  quiz: ScreenTheme
   finished: ScreenTheme
 }
 
@@ -510,6 +540,13 @@ export interface LiveLeaderboardRow {
   username: string | null
   total_points: number
   is_me: boolean
+}
+
+export interface LiveScoreImport {
+  updated: number
+  unchanged: number
+  ungraded: number
+  problems: string[]
 }
 
 export interface LiveSubmissionAdmin {

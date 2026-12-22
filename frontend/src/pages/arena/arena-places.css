@@ -845,3 +845,277 @@ html:has(.lv-room) {
     display: none;
   }
 }
+
+/* ==== Quiz: the game show stage ================================================= */
+
+.lv-room[data-look='quiz'] {
+  --sign: 'Anton', 'Impact', 'Arial Narrow', sans-serif;
+  --ink: #0b0910;
+}
+.qz-curtain {
+  position: absolute;
+  inset: 0 0 16vh;
+  background:
+    radial-gradient(ellipse 60% 75% at 38% 40%, transparent, color-mix(in srgb, var(--ground) 88%, #000)),
+    repeating-linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--accent-2) 46%, var(--ground)) 0,
+      color-mix(in srgb, var(--accent-2) 16%, var(--ground)) 46px,
+      color-mix(in srgb, var(--accent-2) 34%, var(--ground)) 74px,
+      color-mix(in srgb, var(--accent-2) 46%, var(--ground)) 92px
+    );
+}
+.qz-beam {
+  position: absolute;
+  top: -12vh;
+  left: 4%;
+  width: 34vw;
+  height: 120vh;
+  background: linear-gradient(color-mix(in srgb, var(--accent) 42%, transparent), transparent 82%);
+  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+  transform-origin: 50% 0;
+  animation: qz-beam 9s ease-in-out infinite alternate;
+}
+.qz-beam-right {
+  left: auto;
+  right: 18%;
+  animation-delay: -5s;
+}
+@keyframes qz-beam {
+  from {
+    transform: rotate(-20deg);
+  }
+  to {
+    transform: rotate(16deg);
+  }
+}
+.qz-floor {
+  position: absolute;
+  inset: auto 0 0;
+  height: 16vh;
+  background: repeating-linear-gradient(90deg, #0003 0 2px, transparent 2px 110px),
+    linear-gradient(color-mix(in srgb, var(--accent) 34%, var(--ground)), color-mix(in srgb, var(--ground) 70%, #000));
+  border-top: 6px solid var(--accent);
+}
+
+.lv-stage.qz {
+  clip-path: none;
+  background: none;
+  padding: 0.5rem 0 1rem;
+  gap: 1.2rem;
+}
+.lv-stage.qz::before {
+  content: none;
+}
+.qz-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem 2rem;
+}
+.qz .lv-title {
+  margin: 0;
+  font: clamp(2.4rem, 4.4vw, 4.2rem) / 1.05 var(--sign);
+  letter-spacing: 0;
+  color: var(--accent);
+  text-shadow: 0 5px 0 var(--ink);
+}
+.qz-lamps {
+  display: flex;
+  gap: clamp(5px, 0.6vw, 10px);
+  padding: 0.6rem 0.8rem;
+  background: var(--ink);
+  border-radius: 99px;
+}
+.qz-lamps i {
+  width: clamp(11px, 1.2vw, 16px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 20%, #0b0910);
+}
+.qz-lamps i[data-state='right'] {
+  background: #4fe39a;
+}
+.qz-lamps i[data-state='wrong'] {
+  background: #ff4d5e;
+}
+.qz-lamps i[data-state='now'] {
+  background: var(--accent);
+  box-shadow: 0 0 16px 3px var(--accent);
+}
+.qz-count {
+  font: clamp(7rem, 22vh, 14rem) / 1 var(--sign);
+  color: var(--accent);
+  text-shadow: 0 10px 0 var(--ink);
+  animation: lv-pop 0.5s var(--ease);
+}
+.qz-count-label {
+  font: clamp(1.5rem, 2.6vw, 2.4rem) / 1.1 var(--sign);
+}
+
+/* The question, on a board with bulbs round it. */
+.qz-board {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  min-height: 13rem;
+  padding: 2.4rem clamp(1.6rem, 4vw, 3.6rem);
+  text-align: center;
+  color: var(--ink);
+  background:
+    linear-gradient(#fffdf4, color-mix(in srgb, var(--accent) 22%, #fff)) padding-box,
+    radial-gradient(circle, #fff 0 3px, transparent 4px) 0 0 / 26px 26px round border-box,
+    linear-gradient(var(--accent-2) 0 0) border-box;
+  border: 26px solid transparent;
+  border-radius: 30px;
+  box-shadow: 0 0 0 5px var(--ink), 0 14px 0 5px var(--ink);
+}
+.qz-number {
+  font-weight: 600;
+  color: #5a4a55;
+}
+.qz-prompt {
+  max-width: 24ch;
+  font: clamp(1.6rem, 3.3vw, 3.2rem) / 1.14 var(--sign);
+  text-wrap: balance;
+}
+.qz-timer {
+  width: min(32rem, 100%);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font: 1.5rem/1 var(--sign);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.qz-timer-bar {
+  flex: 1;
+  height: 16px;
+  padding: 3px;
+  overflow: hidden;
+  background: var(--ink);
+  border-radius: 99px;
+}
+.qz-timer-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 99px;
+  transform-origin: 0 50%;
+}
+.qz-timer[data-urgent] {
+  color: #b3102a;
+}
+.qz-timer[data-urgent] .qz-timer-bar i {
+  background: #ff4d5e;
+}
+
+/* Four slabs of cabinet, each with a domed arcade button in one of the Google colours. */
+.qz-buzzers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.1rem;
+  margin-top: 0.8rem;
+}
+.qz-buzzers li {
+  filter: drop-shadow(0 7px 0 var(--ink));
+}
+.qz-buzzers button {
+  --c: #4285f4;
+  --px: 6px;
+  width: 100%;
+  height: 100%;
+  min-height: 6rem;
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  padding: 1rem 1.4rem;
+  font: clamp(1.5rem, 1.9vw, 1.95rem) / 1.05 'VT323', monospace;
+  text-align: left;
+  color: #fff;
+  /* Scanlines on a dark panel, inside a thick pixel frame. */
+  background:
+    repeating-linear-gradient(#0000 0 2px, #0003 2px 4px),
+    linear-gradient(color-mix(in srgb, var(--c) 38%, #0d0a14), color-mix(in srgb, var(--c) 16%, #0d0a14));
+  box-shadow:
+    inset 0 0 0 var(--px) var(--c),
+    inset 0 calc(var(--px) * 1.6) 0 #fff5,
+    inset 0 calc(var(--px) * -1.8) 0 #0006;
+  /* Corners stepped like pixels. */
+  clip-path: polygon(
+    0 12px, 6px 12px, 6px 6px, 12px 6px, 12px 0,
+    calc(100% - 12px) 0, calc(100% - 12px) 6px, calc(100% - 6px) 6px, calc(100% - 6px) 12px, 100% 12px,
+    100% calc(100% - 12px), calc(100% - 6px) calc(100% - 12px), calc(100% - 6px) calc(100% - 6px), calc(100% - 12px) calc(100% - 6px), calc(100% - 12px) 100%,
+    12px 100%, 12px calc(100% - 6px), 6px calc(100% - 6px), 6px calc(100% - 12px), 0 calc(100% - 12px)
+  );
+  cursor: pointer;
+}
+.qz-buzzers li:nth-child(2) button {
+  --c: #ea4335;
+}
+.qz-buzzers li:nth-child(3) button {
+  --c: #fbbc04;
+}
+.qz-buzzers li:nth-child(4) button {
+  --c: #34a853;
+}
+.qz-buzzers b {
+  flex: none;
+  width: 3.4rem;
+  height: 3.4rem;
+  display: grid;
+  place-items: center;
+  font: 1.1rem/1 var(--pixel);
+  color: #fff;
+  text-shadow: 0 2px 0 #0008;
+  background: radial-gradient(circle at 35% 26%, #fffc 0 7%, #fff0 26%), var(--c);
+  border: 4px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--c) 45%, #000), 0 6px 0 4px var(--ink);
+  transform: translateY(-3px);
+}
+.qz-buzzers button:hover:not(:disabled) {
+  filter: brightness(1.22);
+}
+/* The dome goes down and lights up. */
+.qz-buzzers button:active:not(:disabled) b,
+.qz-buzzers button[data-mine] b {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 4px var(--ink), 0 0 26px 6px var(--c);
+}
+.qz-buzzers button[data-mine] {
+  filter: brightness(1.35);
+}
+.qz-buzzers button:disabled {
+  cursor: default;
+}
+.qz-buzzers button[data-dim] {
+  opacity: 0.5;
+}
+.qz-verdict {
+  min-height: 2rem;
+  font: clamp(1.4rem, 2.1vw, 2rem) / 1.2 var(--sign);
+  text-align: center;
+  text-shadow: 0 3px 0 var(--ink);
+}
+
+@media (max-width: 40rem) {
+  .qz-board {
+    flex: none;
+    padding: 1.2rem 0.9rem;
+    border-width: 18px;
+    background-size: auto, 18px 18px, auto;
+  }
+  .qz-buzzers {
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+  }
+  .qz-buzzers button {
+    min-height: 4.6rem;
+    padding: 0.7rem 1rem;
+  }
+}

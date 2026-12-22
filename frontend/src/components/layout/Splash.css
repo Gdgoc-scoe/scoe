@@ -28,7 +28,7 @@
 
 .intro-word, .intro-shine {
   position: absolute; left: 50%; top: 0; translate: -50% -50%; white-space: nowrap;
-  font-family: 'Anton', 'Impact', sans-serif; font-weight: 400; font-size: clamp(52px, 9.5vw, 126px);
+  font-family: 'Anton', 'Impact', sans-serif; font-weight: 400; font-size: clamp(42px, 8vw, 106px);
   line-height: 1.12; letter-spacing: 0.02em; font-kerning: none; padding: 0.06em 0.02em;
 }
 .intro-word { display: flex; overflow: hidden; color: #f6f3ec; filter: drop-shadow(0 0.1em 0.18em rgb(0 0 0 / 0.4)); }

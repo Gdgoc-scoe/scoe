@@ -12,7 +12,7 @@ const SCREENS: Array<[ScreenKey, string]> = [
   ['image', 'Image creation'],
   ['masterclass', 'Masterclass'],
   ['mystery', 'Murder mystery'],
-  ['code', 'Code fix'],
+  ['quiz', 'Quiz'],
   ['finished', 'Game over'],
 ]
 

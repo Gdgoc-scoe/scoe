@@ -18,7 +18,7 @@ class RoomPhase(str, enum.Enum):
     image_creation_2 = "image_creation_2"
     masterclass = "masterclass"
     murder_mystery = "murder_mystery"
-    code_fix = "code_fix"
+    quiz = "quiz"
     finished = "finished"
 
 
@@ -42,7 +42,7 @@ class LiveRoom(Base):
     )
     phase_started_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     phase_deadline_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
-    # Event configs: image_creation_1/2, masterclass, murder_mystery, code_fix
+    # Event configs: image_creation_1/2, masterclass, murder_mystery, quiz
     config: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
@@ -79,8 +79,8 @@ class LiveRoundSubmission(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     room_id: Mapped[int] = mapped_column(ForeignKey("live_rooms.id", ondelete="CASCADE"), index=True)
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    round_key: Mapped[str] = mapped_column(String(40))  # image_creation_1 | image_creation_2 | murder_mystery | code_fix
-    content: Mapped[str] = mapped_column(Text, default="")  # structured answer / notes
+    round_key: Mapped[str] = mapped_column(String(40))  # image_creation_1 | image_creation_2 | murder_mystery | quiz
+    content: Mapped[str] = mapped_column(Text, default="")  # structured answer / notes; quiz: answers as JSON
     image_url: Mapped[str | None] = mapped_column(String(1000))  # uploaded result screenshot / artifact
     link_url: Mapped[str | None] = mapped_column(String(1000))  # optional share link
     score: Mapped[int | None] = mapped_column(Integer)  # null until scored

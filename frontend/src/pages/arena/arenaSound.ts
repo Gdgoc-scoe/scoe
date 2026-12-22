@@ -8,7 +8,8 @@ import { CLICK_DOWN, CLICK_RATE, CLICK_UP } from './arenaClick'
  * so everything stays silent until unlock() is called from one of those.
  */
 
-const KEY = 'arena-sound'
+// v2: sound starts on for everyone, including anyone who switched it off while testing.
+const KEY = 'arena-sound-v2'
 const MUSIC_LEVEL = 0.3
 const SFX_LEVEL = 0.55
 
@@ -389,11 +390,6 @@ export function createEffects(ctx: BaseAudioContext, out: AudioNode) {
       }
       tone(t + 0.55, 1760, 1720, 0.7, 0.07, 'sine')
     },
-    /** Code Fix: an old modem finding its line. */
-    modem(t: number) {
-      const pitches = [1200, 2200, 1200, 980, 1650, 1180, 2100, 1850, 1070, 1270, 2025, 2225]
-      pitches.forEach((freq, i) => tone(t + i * 0.045, freq, freq, 0.06, 0.2))
-    },
     fanfare(t: number) {
       ;[
         [0, 67], [0.11, 72], [0.22, 76], [0.33, 79], [0.55, 76], [0.66, 79],
@@ -439,8 +435,8 @@ class ArenaSound {
     this.listeners.add(fn)
     return () => void this.listeners.delete(fn)
   }
-  /** True once sound is both switched on and allowed by the browser. */
-  isOn = () => this.enabled && this.ctx?.state === 'running'
+  /** Switched on. Browsers stay silent until the first tap or click, which unlocks it straight away. */
+  isOn = () => this.enabled
   private emit = () => this.listeners.forEach((fn) => fn())
 
   /** Render the tune ahead of time. Needs no permission, so do it while the page loads. */
@@ -477,7 +473,7 @@ class ArenaSound {
   }
 
   toggle = () => {
-    const on = !this.isOn()
+    const on = !this.enabled
     this.enabled = on
     try {
       localStorage.setItem(KEY, on ? 'on' : 'off')
@@ -505,7 +501,7 @@ class ArenaSound {
     if (this.enabled && this.ctx && !document.hidden) this.effects?.land(this.ctx.currentTime + 0.005, loud)
   }
   playLoad = (n: number) => {
-    if (this.isOn()) this.effects?.load(this.ctx!.currentTime + 0.005, n)
+    if (this.enabled && this.ctx?.state === 'running') this.effects?.load(this.ctx!.currentTime + 0.005, n)
   }
 
   music = (on: boolean) => {

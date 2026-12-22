@@ -29,7 +29,7 @@ export function Podium({ code }: { code: string }) {
 }
 
 /** Your own result for one round. Turns into a score the moment the host enters it. */
-export function MyResult({ state, roundKey }: { state: LiveRoomState; roundKey: LiveRoundKey }) {
+export function MyResult({ state, roundKey }: { state: LiveRoomState; roundKey: LiveRoundKey | 'quiz' }) {
   const mine = myRound(state, roundKey)
   const score = mine?.score ?? null
   const shown = useCountUp(score ?? 0)

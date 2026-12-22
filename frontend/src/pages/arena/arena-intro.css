@@ -510,6 +510,12 @@ html.arena-warping[data-warp='wild'] .arena-intro-stage {
   border: 3px solid #000;
   background: rgba(7, 7, 14, 0.85);
 }
+.arena-back {
+  position: absolute;
+  top: max(0.75rem, env(safe-area-inset-top));
+  left: 0.5rem;
+}
+.arena-back,
 .arena-sound {
   border: 3px solid #000;
   background: rgba(7, 7, 14, 0.85);
@@ -518,6 +524,7 @@ html.arena-warping[data-warp='wild'] .arena-intro-stage {
 .crt-corner button {
   text-transform: uppercase;
 }
+.arena-back,
 .arena-sound,
 .arena-look button {
   padding: 0.7rem 0.55rem;
@@ -527,6 +534,7 @@ html.arena-warping[data-warp='wild'] .arena-intro-stage {
   color: #b4b2cc;
   cursor: pointer;
 }
+.arena-back:hover,
 .arena-sound:hover,
 .arena-look button:hover {
   color: #fff;
@@ -536,6 +544,7 @@ html.arena-warping[data-warp='wild'] .arena-intro-stage {
   background: var(--px-cyan);
   color: #0a0a10;
 }
+.arena-back:focus-visible,
 .arena-sound:focus-visible,
 .arena-look button:focus-visible {
   outline: 2px solid #fff;
