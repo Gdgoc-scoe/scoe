@@ -44,7 +44,7 @@ export function LiveRoomPage() {
     queryKey: ['live-room', roomCode],
     queryFn: () => api.get<LiveRoomState>(`/live/rooms/${roomCode}`),
     enabled: !!user && roomCode.length >= 4,
-    refetchInterval: 2000,
+    refetchInterval: 5000,
   })
 
   const settled = !authLoading && (!user || !q.isLoading)
