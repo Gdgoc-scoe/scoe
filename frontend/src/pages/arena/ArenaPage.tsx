@@ -99,7 +99,7 @@ export function ArenaPage() {
 
               <h1 className="crt-title">ARENA</h1>
               <p className="crt-tagline">
-                <span data-type="0.3 0.4">Drop into a live room. Open ChatGPT. </span>
+                <span data-type="0.3 0.4">Drop into a live room. Open ChatGPT or Gemini. </span>
                 <span data-type="0.7 0.3">Upload proof. Climb the board.</span>
               </p>
               <ul className="crt-chips">
