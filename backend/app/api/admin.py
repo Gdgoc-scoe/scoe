@@ -418,6 +418,18 @@ def import_live_scores(
     return live_room_service.import_scores(db, room_id, [(f.filename or "file", f.file) for f in files], round_key)
 
 
+@router.post("/live/rooms/{room_id}/entries/remove", response_model=Message)
+def remove_live_entries(
+    room_id: int, db: DB, _: Organizer, round_key: Annotated[str | None, Query(max_length=40)] = None
+) -> Message:
+    """Every entry in the room, or with round_key only that image round's (once it has ended)."""
+    if round_key:
+        n = live_room_service.remove_round_entries(db, room_id, round_key)
+    else:
+        n = live_room_service.remove_entries(db, room_id)
+    return Message(message=f"Removed {n} entr{'y' if n == 1 else 'ies'}")
+
+
 @router.post("/live/rooms/{room_id}/scores/reset", response_model=Message)
 def reset_live_scores(
     room_id: int, db: DB, _: Organizer, round_key: Annotated[str, Query(max_length=40)]

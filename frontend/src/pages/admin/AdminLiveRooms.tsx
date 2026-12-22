@@ -713,6 +713,7 @@ function RoomConsole({
         <ImportScores
           roomId={room.id}
           round={filterRound}
+          live={{ phase: room.phase, subphase: room.subphase }}
           onDone={() => {
             onChanged()
             void qc.invalidateQueries({ queryKey: ['admin-live-subs', room.id] })
@@ -854,7 +855,7 @@ function QuizEditor({ value, onChange }: { value: LiveQuizConfig; onChange: (nex
 }
 
 /** Graded files back in: the ZIP from above with scores filled in, its manifest.json, or meta.json files. */
-function ImportScores({ roomId, round, onDone }: { roomId: number; round?: LiveRoundKey; onDone: () => void }) {
+function ImportScores({ roomId, round, live, onDone }: { roomId: number; round?: LiveRoundKey; live: { phase: RoomPhase; subphase: RoomSubphase }; onDone: () => void }) {
   const input = useRef<HTMLInputElement>(null)
   const [roundKey, setRoundKey] = useState<LiveRoundKey>(round ?? 'image_creation_1')
   const load = useMutation({
@@ -872,6 +873,22 @@ function ImportScores({ roomId, round, onDone }: { roomId: number; round?: LiveR
       onDone()
     },
   })
+  const removeAll = useMutation({
+    mutationFn: () => api.post<{ message: string }>(`/admin/live/rooms/${roomId}/entries/remove`),
+    onSuccess: () => {
+      load.reset()
+      onDone()
+    },
+  })
+  const remove = useMutation({
+    mutationFn: () => api.post<{ message: string }>(`/admin/live/rooms/${roomId}/entries/remove?round_key=${roundKey}`),
+    onSuccess: () => {
+      load.reset()
+      onDone()
+    },
+  })
+  const isImage = roundKey === 'image_creation_1' || roundKey === 'image_creation_2'
+  const running = live.phase === roundKey && (live.subphase === 'reveal' || live.subphase === 'writing')
   const label = { image_creation_1: 'Image R1', image_creation_2: 'Image R2', murder_mystery: 'Murder mystery' }[roundKey as string] ?? roundKey
   const r = load.data
   return (
@@ -908,6 +925,31 @@ function ImportScores({ roomId, round, onDone }: { roomId: number; round?: LiveR
       >
         <Trash2 className="w-4 h-4" /> {reset.isPending ? 'Clearing…' : `Reset ${label} scores`}
       </button>
+      <button
+        type="button" disabled={removeAll.isPending}
+        onClick={() => {
+          if (window.confirm('Remove every entry in this room? All uploaded pictures, murder mystery answers and quiz answers are deleted, and everyone goes back to 0 points. Players stay in the room. This cannot be undone.')) removeAll.mutate()
+        }}
+        className="ml-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#d93025] text-white text-sm font-bold disabled:opacity-60"
+      >
+        <Trash2 className="w-4 h-4" /> {removeAll.isPending ? 'Removing…' : 'Remove all entries'}
+      </button>
+      {removeAll.data && <p className="text-sm text-ink-2 mt-2">{removeAll.data.message}.</p>}
+      {removeAll.isError && <p className="text-sm text-[#d93025] mt-2">{errorMessage(removeAll.error)}</p>}
+      {isImage && (
+        <button
+          type="button" disabled={remove.isPending || running}
+          title={running ? 'Available once this round ends' : undefined}
+          onClick={() => {
+            if (window.confirm(`Remove every ${label} entry, pictures and scores? The ${label} ZIP will be empty and players' totals drop those points. This cannot be undone.`)) remove.mutate()
+          }}
+          className="ml-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#d93025] text-[#d93025] text-sm font-bold disabled:opacity-50"
+        >
+          <Trash2 className="w-4 h-4" /> {remove.isPending ? 'Removing…' : running ? `${label} running…` : `Remove ${label} entries`}
+        </button>
+      )}
+      {remove.data && <p className="text-sm text-ink-2 mt-2">{remove.data.message}.</p>}
+      {remove.isError && <p className="text-sm text-[#d93025] mt-2">{errorMessage(remove.error)}</p>}
       {reset.data && <p className="text-sm text-ink-2 mt-2">{reset.data.message}.</p>}
       {reset.isError && <p className="text-sm text-[#d93025] mt-2">{errorMessage(reset.error)}</p>}
       {load.isError && <p className="text-sm text-[#d93025] mt-2">{errorMessage(load.error)}</p>}
