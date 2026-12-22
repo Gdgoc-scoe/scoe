@@ -1,4 +1,5 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useLocation } from 'react-router-dom'
 import { anthem } from '../../lib/anthem'
 
 /**
@@ -9,6 +10,9 @@ import { anthem } from '../../lib/anthem'
 export function MusicDisc({ variant = 'floating' }: { variant?: 'floating' | 'header' }) {
   const on = useSyncExternalStore(anthem.subscribe, anthem.getPlaying, () => false)
   const [error, setError] = useState(false)
+  const { pathname } = useLocation()
+  // The anthem belongs to the homepage: leaving it stops the music.
+  useEffect(() => { if (pathname !== '/') anthem.stop() }, [pathname])
   const toggle = () => {
     try {
       if (on) anthem.stop()
