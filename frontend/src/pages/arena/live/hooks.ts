@@ -10,7 +10,7 @@ export function useLeaderboard(code: string) {
   return useQuery({
     queryKey: ['live-lb', code],
     queryFn: () => api.get<LiveLeaderboardRow[]>(`/live/rooms/${code}/leaderboard`),
-    refetchInterval: 2500,
+    refetchInterval: 8000,
   })
 }
 
