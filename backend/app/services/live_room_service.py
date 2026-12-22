@@ -685,6 +685,43 @@ def reset_room(db: Session, room_id: int) -> int:
     return n
 
 
+def remove_entries(db: Session, room_id: int) -> int:
+    """Delete every entry in the room, every round and the quiz, so it can be played again from scratch.
+    Players stay in the room; their totals and leaderboard points go back to 0."""
+    room = db.get(LiveRoom, room_id)
+    if not room:
+        raise not_found("Room")
+    subs = list(db.scalars(select(LiveRoundSubmission).where(LiveRoundSubmission.room_id == room_id)))
+    for s in subs:
+        db.delete(s)
+    for member in db.scalars(select(LiveRoomMember).where(LiveRoomMember.room_id == room_id)).all():
+        _refresh_points(db, room, member)
+    db.commit()
+    return len(subs)
+
+
+def remove_round_entries(db: Session, room_id: int, round_key: str) -> int:
+    """Delete every entry of one image round, with its scores, once that round is over.
+    The round's ZIP is then empty, and players' totals drop those points."""
+    if round_key not in ("image_creation_1", "image_creation_2"):
+        raise bad_request("bad_round", "Only image round entries can be removed")
+    room = db.get(LiveRoom, room_id)
+    if not room:
+        raise not_found("Room")
+    if room.phase.value == round_key and room.subphase in (RoomSubphase.reveal, RoomSubphase.writing):
+        raise conflict("round_running", "This round is still running. Remove its entries after it ends")
+    keys = [round_key] + [old for old, new in _LEGACY_ROUND.items() if new == round_key]
+    subs = list(db.scalars(select(LiveRoundSubmission).where(
+        LiveRoundSubmission.room_id == room_id, LiveRoundSubmission.round_key.in_(keys)
+    )))
+    for s in subs:
+        db.delete(s)
+    for uid in {s.user_id for s in subs}:
+        _refresh_points(db, room, _member(db, room_id, uid))
+    db.commit()
+    return len(subs)
+
+
 def import_scores(db: Session, room_id: int, files: list[tuple[str, BinaryIO]], round_key: str | None = None) -> ScoreImportOut:
     """Bring graded scores back in. Good records are saved even when others have problems."""
     room = db.get(LiveRoom, room_id)
