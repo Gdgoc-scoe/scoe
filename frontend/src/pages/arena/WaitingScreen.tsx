@@ -6,7 +6,7 @@ import { useLeaderboard, useSoundOnChange } from './live/hooks'
 
 const CROWD = 24
 const STEPS = [
-  ['1', 'Open ChatGPT or Gemini when the round goes live'],
+  ['1', 'Open ChatGPT when the round goes live'],
   ['2', 'Make your answer there'],
   ['3', 'Bring it back here and lock it in'],
 ]

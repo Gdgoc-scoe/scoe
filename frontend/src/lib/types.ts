@@ -432,12 +432,13 @@ export interface LiveRoundConfig {
   reference_image_url?: string | null
   reveal_image_url?: string | null
   chatgpt_url?: string | null
-  gemini_url?: string | null
   answer_template?: string | null
   scoring_keywords?: string[]
   /** Murder mystery, admin only: CULPRIT, WEAPON, LOCATION, MOTIVE, KEY_CLUE. Split several answers with |. */
   answer_key?: Record<string, string>
   speed_bonus?: number
+  /** Murder mystery verdict form (players get the options, never the answers). */
+  form?: Array<{ key: string; label: string; multi: boolean; options: string[] }>
 }
 
 export interface LiveMasterclassConfig {

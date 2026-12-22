@@ -23,7 +23,7 @@ from app.models.live_room import LiveRoom, LiveRoomMember, RoomPhase, RoomSubpha
 from app.models.user import Role, User
 from app.schemas.live_room import JoinIn, LiveRoomCreate, LiveSubmitIn, PhaseUpdate, QuizAnswerIn, RoomConfig, ScoreIn
 from app.services import live_room_service as svc
-from app.services import storage
+from app.services import live_case, storage
 from app.services.test_users import require_non_production
 
 TITLE = "Test run"
@@ -50,8 +50,8 @@ def _png(rgb: tuple[int, int, int], size: int = 64) -> bytes:
 def _config(references: list[str]) -> dict:
     cfg = RoomConfig().model_dump(mode="json")
     for key, ref in zip(("image_creation_1", "image_creation_2"), references + [None, None]):
-        cfg[key].update(reference_image_url=ref, view_seconds=8, write_seconds=30, chatgpt_url="https://chatgpt.com/", gemini_url="https://gemini.google.com/")
-    cfg["murder_mystery"].update(write_seconds=30, answer_key=ANSWERS, chatgpt_url="https://chatgpt.com/", gemini_url="https://gemini.google.com/")
+        cfg[key].update(reference_image_url=ref, view_seconds=8, write_seconds=30, chatgpt_url="https://chatgpt.com/")
+    cfg["murder_mystery"].update(write_seconds=30, answer_key=ANSWERS, chatgpt_url="https://chatgpt.com/")
     cfg["masterclass"]["headline"] = "Prompting masterclass"
     cfg["quiz"].update(question_seconds=5, questions=cfg["quiz"]["questions"][:6])
     return cfg
@@ -124,8 +124,13 @@ def _script(room_id: int) -> None:
         phase(RoomPhase.murder_mystery, RoomSubphase.idle, 4)
         svc.set_phase(db, room_id, PhaseUpdate(phase=RoomPhase.murder_mystery, subphase=RoomSubphase.writing))
         def accuse(bot: User) -> None:
-            lines = [f"ROOM: {code}", f"PLAYER: {bot.username}"]
-            lines += [f"{k}: {(ANSWERS if rnd.random() < 0.65 else WRONG)[k]}" for k in ANSWERS]
+            lines = [f"ROOM: {code}", f"PLAYER: {bot.username}", f"TEAM_NAME: Team {bot.name.split()[0]}", f"TEAM_MEMBERS: {bot.name}"]
+            for q in live_case.FORM:
+                if q["multi"]:
+                    picks = [o for o in q["options"] if (o in q["answer"]) == (rnd.random() < 0.8)]
+                else:
+                    picks = q["answer"] if rnd.random() < 0.65 else [rnd.choice(q["options"])]
+                lines.append(f"{q['key']}: {live_case.SEP.join(picks)}")
             svc.submit(db, code, "murder_mystery", LiveSubmitIn(content="\n".join(lines)), bot)
         staggered(accuse, 16)
         time.sleep(3)

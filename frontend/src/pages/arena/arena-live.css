@@ -1446,7 +1446,7 @@ p.lv-notice {
   }
 }
 
-/* ChatGPT or Gemini: two buttons side by side, stacked when narrow. */
+/* The ChatGPT button. */
 .lv-ai-links {
   display: flex;
   flex-wrap: wrap;
@@ -1485,5 +1485,34 @@ p.lv-notice {
   outline: none;
 }
 .lv-case-tile:focus-within {
+  border-color: var(--accent);
+}
+
+/* Verdict form: choices as tappable chips. */
+fieldset.lv-case-tile {
+  margin: 0;
+  min-width: 0;
+}
+.lv-case-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.25rem;
+}
+.lv-case-option {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.75rem;
+  font: 1.25rem/1.1 'VT323', monospace;
+  border: 2px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  cursor: pointer;
+}
+.lv-case-option input {
+  accent-color: var(--accent);
+}
+.lv-case-option[data-on] {
+  color: var(--on-accent);
+  background: var(--accent);
   border-color: var(--accent);
 }

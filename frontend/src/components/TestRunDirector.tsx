@@ -147,14 +147,22 @@ export function TestRunDirector() {
           lock?.click()
           continue
         }
-        // Murder mystery: fill in the case tiles.
-        const culprit = $<HTMLInputElement>('.lv-case-tile:nth-child(3) input')
-        if (culprit && !done.has('case')) {
+        // Murder mystery: team name, then choose the verdict.
+        const team = $<HTMLInputElement>('.lv-case-tile input:not([type])')
+        if (team && !done.has('case')) {
           mark('case')
           await sleep(1500)
-          const answers = ['Butler', 'Candlestick', 'Library', 'Inheritance', 'Muddy boots']
-          const tiles = Array.from(document.querySelectorAll<HTMLInputElement>('.lv-case-tile input')).slice(2)
-          for (const [i, el] of tiles.entries()) await type(el, answers[i]!, alive)
+          const [name, members] = Array.from(document.querySelectorAll<HTMLInputElement>('.lv-case-tile input:not([type])'))
+          if (name) await type(name, 'Team Byte', alive)
+          if (members) await type(members, 'Aryan, Aayush', alive)
+          const right = ['Kabir Malhotra', 'Financial dispute', 'Financial records', 'handwritten note', 'Statements', 'whereabouts', 'Differences', "alibi and the timeline"]
+          for (const option of Array.from(document.querySelectorAll<HTMLLabelElement>('.lv-case-option'))) {
+            if (!alive()) break
+            if (right.some((r) => option.textContent?.includes(r))) {
+              option.click()
+              await sleep(450)
+            }
+          }
           await sleep(900)
           $<HTMLButtonElement>('.lv-lock')?.click()
           continue

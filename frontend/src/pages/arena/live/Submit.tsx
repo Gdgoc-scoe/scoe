@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, errorMessage, mediaUrl } from '../../../lib/api'
-import type { LiveRoomState, LiveRoundKey } from '../../../lib/types'
+import type { LiveRoomState, LiveRoundConfig, LiveRoundKey } from '../../../lib/types'
 import { Peg } from './Darkroom'
 import { arenaSound } from '../arenaSound'
 import { useAuth } from '../../../lib/auth'
@@ -9,32 +9,44 @@ import { useAuth } from '../../../lib/auth'
 export type SubmitMode = 'image' | 'answer'
 
 /** The murder mystery answer, one tile per line of the case form. */
-const CASE_FIELDS = ['ROOM', 'PLAYER', 'CULPRIT', 'WEAPON', 'LOCATION', 'MOTIVE', 'KEY_CLUE'] as const
+const TEXT_FIELDS = [['TEAM_NAME', 'Team name'], ['TEAM_MEMBERS', 'Team members']] as const
+const SEP = ' | '
 
 const IMAGE_TYPES = 'image/png,image/jpeg,image/webp,image/gif'
 
-/** Three moves: open ChatGPT or Gemini, bring the result back, lock it in. */
+/** Three moves: open ChatGPT, bring the result back, lock it in. */
 export function Submit({
   code,
   roundKey,
   chatgptUrl,
-  geminiUrl,
+  form = [],
   mode,
 }: {
   code: string
   roundKey: LiveRoundKey
   chatgptUrl?: string | null
-  geminiUrl?: string | null
   mode: SubmitMode
   /** Unused since the case form became tiles; kept so callers need no change. */
   placeholder?: string
+  form?: LiveRoundConfig['form']
 }) {
   const qc = useQueryClient()
   const fileRef = useRef<HTMLInputElement>(null)
   const [opened, setOpened] = useState(false)
   const { user } = useAuth()
-  const [fields, setFields] = useState<Record<string, string>>(() => ({ ROOM: code, PLAYER: user?.username ?? '' }))
-  const caseText = CASE_FIELDS.map((k) => `${k}: ${(fields[k] ?? '').trim()}`).join('\n')
+  const [fields, setFields] = useState<Record<string, string>>({})
+  const [picks, setPicks] = useState<Record<string, string[]>>({})
+  const caseText = [
+    `ROOM: ${code}`,
+    `PLAYER: ${user?.username ?? ''}`,
+    ...TEXT_FIELDS.map(([k]) => `${k}: ${(fields[k] ?? '').trim()}`),
+    ...form.map((q) => `${q.key}: ${(picks[q.key] ?? []).join(SEP)}`),
+  ].join('\n')
+  const choose = (key: string, option: string, multi: boolean) => {
+    const now = picks[key] ?? []
+    setPicks({ ...picks, [key]: multi ? (now.includes(option) ? now.filter((o) => o !== option) : [...now, option]) : [option] })
+    arenaSound.play('click')
+  }
   const [file, setFile] = useState<{ url: string; name: string } | null>(null)
   const [dragging, setDragging] = useState(false)
 
@@ -67,7 +79,7 @@ export function Submit({
   })
 
   const locked = submit.isSuccess || submit.isPending
-  const ready = mode === 'image' ? !!file : CASE_FIELDS.slice(2).some((k) => fields[k]?.trim())
+  const ready = mode === 'image' ? !!file : form.length > 0 && form.every((q) => (picks[q.key] ?? []).length > 0)
   const step = ready ? 3 : opened ? 2 : 1
 
   const take = (picked: File | undefined) => {
@@ -124,22 +136,17 @@ export function Submit({
 
   return (
     <ol className="lv-moves" data-mode={mode}>
-      <Move n={1} step={step} pegged={mode === 'image'} title={mode === 'image' ? 'Recreate it with AI' : 'Investigate with AI'}>
-        {chatgptUrl || geminiUrl ? (
+      <Move n={1} step={step} pegged={mode === 'image'} title={mode === 'image' ? 'Recreate it in ChatGPT' : 'Investigate in ChatGPT'}>
+        {chatgptUrl ? (
           <div className="lv-ai-links">
             {chatgptUrl && (
               <a href={chatgptUrl} target="_blank" rel="noopener noreferrer" className="px-btn px-btn-cyan" onClick={() => setOpened(true)}>
                 Open ChatGPT
               </a>
             )}
-            {geminiUrl && (
-              <a href={geminiUrl} target="_blank" rel="noopener noreferrer" className="px-btn px-btn-ghost" onClick={() => setOpened(true)}>
-                Open Gemini
-              </a>
-            )}
           </div>
         ) : (
-          <p className="lv-error">The host hasn't set a link yet. Ask them for it.</p>
+          <p className="lv-error">The host hasn't set a ChatGPT link yet. Ask them for it.</p>
         )}
       </Move>
 
@@ -152,9 +159,9 @@ export function Submit({
         {mode === 'image' && dropzone(<p className="lv-muted">Drop it here, or choose a file. PNG, JPG or WebP.</p>)}
         {mode !== 'image' && (
           <div className="lv-case">
-            {CASE_FIELDS.map((k) => (
-              <label key={k} className="lv-case-tile" data-wide={k === 'MOTIVE' || k === 'KEY_CLUE' || undefined}>
-                <span>{k.replace('_', ' ')}</span>
+            {TEXT_FIELDS.map(([k, label]) => (
+              <label key={k} className="lv-case-tile">
+                <span>{label}</span>
                 <input
                   value={fields[k] ?? ''}
                   onChange={(e) => {
@@ -162,10 +169,28 @@ export function Submit({
                     arenaSound.play('typewriter')
                   }}
                   disabled={locked}
-                  maxLength={300}
+                  maxLength={200}
                   spellCheck={false}
                 />
               </label>
+            ))}
+            {form.map((q, i) => (
+              <fieldset key={q.key} className="lv-case-tile" data-wide disabled={locked}>
+                <span>{i + 1}. {q.label} {q.multi ? '(choose one or more)' : '(choose one)'}</span>
+                <div className="lv-case-options">
+                  {q.options.map((option) => (
+                    <label key={option} className="lv-case-option" data-on={(picks[q.key] ?? []).includes(option) || undefined}>
+                      <input
+                        type={q.multi ? 'checkbox' : 'radio'}
+                        name={q.key}
+                        checked={(picks[q.key] ?? []).includes(option)}
+                        onChange={() => choose(q.key, option, q.multi)}
+                      />
+                      {option}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
             ))}
           </div>
         )}
