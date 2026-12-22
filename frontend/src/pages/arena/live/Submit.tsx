@@ -4,29 +4,37 @@ import { api, errorMessage, mediaUrl } from '../../../lib/api'
 import type { LiveRoomState, LiveRoundKey } from '../../../lib/types'
 import { Peg } from './Darkroom'
 import { arenaSound } from '../arenaSound'
+import { useAuth } from '../../../lib/auth'
 
 export type SubmitMode = 'image' | 'answer'
 
+/** The murder mystery answer, one tile per line of the case form. */
+const CASE_FIELDS = ['ROOM', 'PLAYER', 'CULPRIT', 'WEAPON', 'LOCATION', 'MOTIVE', 'KEY_CLUE'] as const
+
 const IMAGE_TYPES = 'image/png,image/jpeg,image/webp,image/gif'
 
-/** Three moves: open ChatGPT, bring the result back, lock it in. */
+/** Three moves: open ChatGPT or Gemini, bring the result back, lock it in. */
 export function Submit({
   code,
   roundKey,
   chatgptUrl,
+  geminiUrl,
   mode,
-  placeholder,
 }: {
   code: string
   roundKey: LiveRoundKey
   chatgptUrl?: string | null
+  geminiUrl?: string | null
   mode: SubmitMode
+  /** Unused since the case form became tiles; kept so callers need no change. */
   placeholder?: string
 }) {
   const qc = useQueryClient()
   const fileRef = useRef<HTMLInputElement>(null)
   const [opened, setOpened] = useState(false)
-  const [notes, setNotes] = useState('')
+  const { user } = useAuth()
+  const [fields, setFields] = useState<Record<string, string>>(() => ({ ROOM: code, PLAYER: user?.username ?? '' }))
+  const caseText = CASE_FIELDS.map((k) => `${k}: ${(fields[k] ?? '').trim()}`).join('\n')
   const [file, setFile] = useState<{ url: string; name: string } | null>(null)
   const [dragging, setDragging] = useState(false)
 
@@ -46,7 +54,7 @@ export function Submit({
   const submit = useMutation({
     mutationFn: () =>
       api.post<LiveRoomState>(`/live/rooms/${code}/rounds/${roundKey}/submit`, {
-        content: mode === 'image' ? '' : notes,
+        content: mode === 'image' ? '' : caseText,
         image_url: file?.url ?? null,
         link_url: null,
       }),
@@ -59,7 +67,7 @@ export function Submit({
   })
 
   const locked = submit.isSuccess || submit.isPending
-  const ready = mode === 'image' ? !!file : !!notes.trim()
+  const ready = mode === 'image' ? !!file : CASE_FIELDS.slice(2).some((k) => fields[k]?.trim())
   const step = ready ? 3 : opened ? 2 : 1
 
   const take = (picked: File | undefined) => {
@@ -116,19 +124,22 @@ export function Submit({
 
   return (
     <ol className="lv-moves" data-mode={mode}>
-      <Move n={1} step={step} pegged={mode === 'image'} title={mode === 'image' ? 'Recreate it in ChatGPT' : 'Investigate in ChatGPT'}>
-        {chatgptUrl ? (
-          <a
-            href={chatgptUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="px-btn px-btn-cyan"
-            onClick={() => setOpened(true)}
-          >
-            Open ChatGPT
-          </a>
+      <Move n={1} step={step} pegged={mode === 'image'} title={mode === 'image' ? 'Recreate it with AI' : 'Investigate with AI'}>
+        {chatgptUrl || geminiUrl ? (
+          <div className="lv-ai-links">
+            {chatgptUrl && (
+              <a href={chatgptUrl} target="_blank" rel="noopener noreferrer" className="px-btn px-btn-cyan" onClick={() => setOpened(true)}>
+                Open ChatGPT
+              </a>
+            )}
+            {geminiUrl && (
+              <a href={geminiUrl} target="_blank" rel="noopener noreferrer" className="px-btn px-btn-ghost" onClick={() => setOpened(true)}>
+                Open Gemini
+              </a>
+            )}
+          </div>
         ) : (
-          <p className="lv-error">The host hasn't set a ChatGPT link yet. Ask them for it.</p>
+          <p className="lv-error">The host hasn't set a link yet. Ask them for it.</p>
         )}
       </Move>
 
@@ -140,26 +151,23 @@ export function Submit({
       >
         {mode === 'image' && dropzone(<p className="lv-muted">Drop it here, or choose a file. PNG, JPG or WebP.</p>)}
         {mode !== 'image' && (
-          <label className="lv-notes">
-            <span>Fill in every line you can</span>
-            <textarea
-              value={notes}
-              onChange={(e) => {
-                setNotes(e.target.value)
-                arenaSound.play('typewriter')
-              }}
-              disabled={locked}
-              placeholder={placeholder}
-              rows={9}
-              spellCheck={false}
-            />
-          </label>
-        )}
-        {/* The template is only a placeholder, so offer it as a real starting point too. */}
-        {mode === 'answer' && !notes && placeholder && (
-          <button type="button" className="px-btn px-btn-ghost" onClick={() => setNotes(placeholder)}>
-            Start from the form
-          </button>
+          <div className="lv-case">
+            {CASE_FIELDS.map((k) => (
+              <label key={k} className="lv-case-tile" data-wide={k === 'MOTIVE' || k === 'KEY_CLUE' || undefined}>
+                <span>{k.replace('_', ' ')}</span>
+                <input
+                  value={fields[k] ?? ''}
+                  onChange={(e) => {
+                    setFields({ ...fields, [k]: e.target.value })
+                    arenaSound.play('typewriter')
+                  }}
+                  disabled={locked}
+                  maxLength={300}
+                  spellCheck={false}
+                />
+              </label>
+            ))}
+          </div>
         )}
       </Move>
 

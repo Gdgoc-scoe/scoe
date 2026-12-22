@@ -32,7 +32,7 @@ from app.schemas.live_room import (
 )
 from app.schemas.user import AdminUserRow, RoleUpdate
 from app.services import (
-    arena_service, cleanup_service, content_service, event_service, live_room_service, scoring_service, storage, test_users,
+    arena_service, cleanup_service, content_service, event_service, live_room_service, live_testrun, scoring_service, storage, test_users,
 )
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -441,3 +441,23 @@ def list_live_test_users(db: DB, _: Organizer) -> list[dict]:
 def activate_live_test_users(room_id: int, db: DB, _: Organizer) -> dict:
     """Create/reset the 5 Indian-named test players and join them into this room (dev/test only)."""
     return test_users.activate_and_join(db, room_id)
+
+# ---- self-playing test run, for filming ----
+
+
+@router.post("/live/testrun", response_model=dict)
+def create_testrun(db: DB, user: Organizer, data: dict | None = None) -> dict:
+    """A room with twelve bot players. Replaces any earlier test run (and its points).
+    `references`: uploaded picture URLs for the two image rounds."""
+    refs = [str(u) for u in (data or {}).get("references", []) if isinstance(u, str) and u.startswith(("/media/", "http"))][:2]
+    room = live_testrun.create(db, user, refs)
+    return {"room_id": room.id, "code": room.code}
+
+
+@router.post("/live/testrun/{room_id}/play", response_model=Message)
+def play_testrun(room_id: int, db: DB, _: Organizer) -> Message:
+    room = db.get(LiveRoom, room_id)
+    if not room or room.title != live_testrun.TITLE:
+        raise not_found("Test run")
+    live_testrun.play(room_id)
+    return Message(message="Playing")

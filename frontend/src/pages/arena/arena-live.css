@@ -1445,3 +1445,45 @@ p.lv-notice {
     visibility: hidden;
   }
 }
+
+/* ChatGPT or Gemini: two buttons side by side, stacked when narrow. */
+.lv-ai-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+/* Murder mystery: the case form as tiles, one per line. */
+.lv-case {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.6rem;
+}
+.lv-case-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.55rem 0.65rem;
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+  border: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.lv-case-tile[data-wide] {
+  grid-column: 1 / -1;
+}
+.lv-case-tile span {
+  font: 0.72rem/1 var(--pixel);
+  color: var(--accent);
+}
+.lv-case-tile input {
+  width: 100%;
+  padding: 0.3rem 0;
+  font: 1.35rem/1.1 'VT323', monospace;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-bottom: 2px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+  outline: none;
+}
+.lv-case-tile:focus-within {
+  border-color: var(--accent);
+}

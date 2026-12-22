@@ -16,6 +16,8 @@ import type {
 } from '../../lib/types'
 import { Card, Field, ImageUpload, Input, Textarea, Toggle, inputCls } from './ui'
 import { cn } from '../../lib/cn'
+import { useNavigate } from 'react-router-dom'
+import { picture, startTestRun } from '../../components/TestRunDirector'
 
 const PHASES: { id: RoomPhase; label: string }[] = [
   { id: 'waiting', label: 'Lobby' },
@@ -27,7 +29,7 @@ const PHASES: { id: RoomPhase; label: string }[] = [
   { id: 'finished', label: 'Finished' },
 ]
 const IMAGE_SUBS: RoomSubphase[] = ['idle', 'reveal', 'writing', 'results']
-const SIMPLE_SUBS: RoomSubphase[] = ['idle', 'writing'] // murder mystery: idle → play only
+const SIMPLE_SUBS: RoomSubphase[] = ['idle', 'writing', 'results'] // murder mystery: idle → play only
 const QUIZ_SUBS: RoomSubphase[] = ['idle', 'writing', 'results']
 const PLAYABLE: LiveRoundKey[] = ['image_creation_1', 'image_creation_2', 'murder_mystery']
 const SIMPLE_PLAY: RoomPhase[] = ['murder_mystery', 'quiz']
@@ -42,6 +44,7 @@ const emptyRound = (title: string, instructions: string): LiveRoundConfig => ({
   reference_image_url: '',
   reveal_image_url: '',
   chatgpt_url: '',
+  gemini_url: '',
   answer_template: '',
   scoring_keywords: [],
 })
@@ -67,7 +70,8 @@ const defaultConfig = (): Omit<LiveRoomConfig, 'quiz'> => ({
       'Murder Mystery',
       'Open ChatGPT, solve the case, then paste your structured answer block (include ROOM + PLAYER).',
     ),
-    write_seconds: 300, // 5 minutes
+    write_seconds: 600, // 10 minutes
+    speed_bonus: 50,
     answer_template:
       'ROOM: <room-code>\nPLAYER: <your-username>\nCULPRIT:\nWEAPON:\nLOCATION:\nMOTIVE:\nKEY_CLUE:\n',
   },
@@ -123,6 +127,27 @@ export function AdminLiveRooms() {
     },
   })
 
+  const navigate = useNavigate()
+  const testRun = useMutation({
+    mutationFn: async () => {
+      // A reference picture for each image round; the run then uploads a close copy as its entry.
+      const seeds = [1 + Math.floor(Math.random() * 1e6), 1 + Math.floor(Math.random() * 1e6)]
+      const references = await Promise.all(
+        seeds.map(async (seed) => {
+          const body = new FormData()
+          body.append('file', await picture(seed))
+          return (await api.post<{ url: string }>('/admin/uploads?folder=live', body)).url
+        }),
+      )
+      const r = await api.post<{ room_id: number; code: string }>('/admin/live/testrun', { references })
+      return { ...r, seeds }
+    },
+    onSuccess: (r) => {
+      startTestRun({ code: r.code, roomId: r.room_id, seeds: r.seeds })
+      navigate('/')
+    },
+  })
+
   const deleteRoom = useMutation({
     mutationFn: (roomId: number) => api.del(`/admin/live/rooms/${roomId}`),
     onSuccess: (_data, roomId) => {
@@ -157,6 +182,16 @@ export function AdminLiveRooms() {
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
+              onClick={() => testRun.mutate()}
+              disabled={testRun.isPending}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-line text-sm font-bold text-ink disabled:opacity-60"
+              title="Creates a room with 12 bot players, then the site plays itself from the home page. Press Esc to stop."
+            >
+              <Radio className="w-4 h-4" />
+              {testRun.isPending ? 'Setting up…' : 'Start test run (for filming)'}
+            </button>
+            <button
+              type="button"
               onClick={() => activateTests.mutate()}
               disabled={activateTests.isPending || !selected}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-line text-sm font-bold text-ink disabled:opacity-60"
@@ -180,6 +215,7 @@ export function AdminLiveRooms() {
           Flow: Image Creation (2 rounds) → Masterclass hold screen → Murder Mystery → Quiz. Players join at{' '}
           <code className="text-xs bg-surface-2 px-1.5 py-0.5 rounded">/arena</code>.
         </p>
+        {testRun.isError && <p className="text-sm text-[#d93025] mb-3">{errorMessage(testRun.error)}</p>}
         {create.isError && <p className="text-sm text-[#d93025] mb-3">{errorMessage(create.error)}</p>}
         {activateTests.isError && <p className="text-sm text-[#d93025] mb-3">{errorMessage(activateTests.error)}</p>}
         {activateTests.isSuccess && activateTests.data && (
@@ -255,6 +291,7 @@ function ChallengeEditor({
   value,
   onChange,
   showAnswerTemplate,
+  showAnswerKey,
   showKeywords,
   showReferenceImage,
   showRevealTimer,
@@ -263,6 +300,7 @@ function ChallengeEditor({
   value: LiveRoundConfig
   onChange: (next: LiveRoundConfig) => void
   showAnswerTemplate?: boolean
+  showAnswerKey?: boolean
   showKeywords?: boolean
   showReferenceImage?: boolean
   showRevealTimer?: boolean
@@ -286,11 +324,18 @@ function ChallengeEditor({
           />
         </Field>
       )}
-      <Field label="ChatGPT conversation URL" hint="Primary play button for this round.">
+      <Field label="ChatGPT link" hint="Players choose ChatGPT or Gemini. Leave one empty to offer only the other.">
         <Input
           value={value.chatgpt_url ?? ''}
           onChange={(e) => onChange({ ...value, chatgpt_url: e.target.value })}
           placeholder="https://chatgpt.com/…"
+        />
+      </Field>
+      <Field label="Gemini link">
+        <Input
+          value={value.gemini_url ?? ''}
+          onChange={(e) => onChange({ ...value, gemini_url: e.target.value })}
+          placeholder="https://gemini.google.com/…"
         />
       </Field>
       {showAnswerTemplate && (
@@ -301,6 +346,25 @@ function ChallengeEditor({
             rows={7}
           />
         </Field>
+      )}
+      {showAnswerKey && (
+        <div className="space-y-2">
+          <p className="text-xs text-ink-3">
+            Right answers (players never see these). Scored automatically: each right line counts, and filing early adds up to the
+            speed bonus, in proportion to right answers. Accept several answers with | (for example: butler|james).
+          </p>
+          {(['CULPRIT', 'WEAPON', 'LOCATION', 'MOTIVE', 'KEY_CLUE'] as const).map((k) => (
+            <Field key={k} label={k.replace('_', ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase())}>
+              <Input
+                value={value.answer_key?.[k] ?? ''}
+                onChange={(e) => onChange({ ...value, answer_key: { ...(value.answer_key ?? {}), [k]: e.target.value } })}
+              />
+            </Field>
+          ))}
+          <Field label="Max speed bonus">
+            <Input type="number" value={value.speed_bonus ?? 0} onChange={(e) => onChange({ ...value, speed_bonus: Number(e.target.value) })} />
+          </Field>
+        </div>
       )}
       {showKeywords && (
         <Field label="Scoring keywords" hint="Admin-only. Comma-separated; auto-score from pasted answers when set.">
@@ -563,11 +627,11 @@ function RoomConsole({
             </Field>
           </div>
           <ChallengeEditor
-            label="Murder Mystery (idle → play, 5 min default)"
+            label="Murder Mystery (idle → play → results, 10 min default)"
             value={cfg.murder_mystery}
             onChange={(murder_mystery) => setCfg({ ...cfg, murder_mystery })}
             showAnswerTemplate
-            showKeywords
+            showAnswerKey
           />
         </div>
         <QuizEditor value={cfg.quiz} onChange={(quiz) => setCfg({ ...cfg, quiz })} />

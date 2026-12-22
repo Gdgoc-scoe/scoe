@@ -94,7 +94,7 @@ function ImageScreen({ state, roundKey }: ScreenProps & { roundKey: 'image_creat
         ) : (
           <>
             <p className="lv-lead">The picture is gone. Recreate it from memory.</p>
-            <Submit code={state.code} roundKey={roundKey} chatgptUrl={cfg.chatgpt_url} mode="image" />
+            <Submit code={state.code} roundKey={roundKey} chatgptUrl={cfg.chatgpt_url} geminiUrl={cfg.gemini_url} mode="image" />
           </>
         ))}
     </Round>
@@ -177,7 +177,7 @@ export function MurderMysteryScreen({ state }: ScreenProps) {
             <Submit
               code={state.code}
               roundKey="murder_mystery"
-              chatgptUrl={cfg.chatgpt_url}
+              chatgptUrl={cfg.chatgpt_url} geminiUrl={cfg.gemini_url}
               mode="answer"
               placeholder={template}
             />

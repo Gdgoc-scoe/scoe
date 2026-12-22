@@ -121,6 +121,7 @@ def _public_config(cfg: dict) -> dict:
         if isinstance(block, dict):
             cleaned = dict(block)
             cleaned.pop("scoring_keywords", None)
+            cleaned.pop("answer_key", None)
             if key == QUIZ:
                 cleaned["question_count"] = len(cleaned.pop("questions", []))
             out[key] = cleaned
@@ -405,6 +406,41 @@ def _require_member(db: Session, room: LiveRoom, user: User) -> LiveRoomMember:
     return m
 
 
+CASE_FIELDS = ("ROOM", "PLAYER", "CULPRIT", "WEAPON", "LOCATION", "MOTIVE", "KEY_CLUE")
+GRADED_FIELDS = CASE_FIELDS[2:]
+
+
+def parse_case(content: str) -> dict[str, str]:
+    """The murder mystery answer block, line by line: {"CULPRIT": "...", ...}."""
+    out = {k: "" for k in CASE_FIELDS}
+    for line in (content or "").splitlines():
+        key, sep, value = line.partition(":")
+        key = key.strip().upper().replace(" ", "_")
+        if sep and key in out:
+            out[key] = value.strip()
+    return out
+
+
+def _score_case(content: str, block: dict, room: LiveRoom, now) -> int | None:
+    """Right answers, plus a bonus for filing early that grows with how many are right."""
+    key = {k.upper(): v for k, v in (block.get("answer_key") or {}).items() if str(v).strip()}
+    graded = [f for f in GRADED_FIELDS if f in key]
+    if not graded:
+        return None
+    given = parse_case(content)
+    right = sum(
+        any(a.strip().lower() and a.strip().lower() in given[f].lower() for a in str(key[f]).split("|"))
+        for f in graded
+    )
+    share = right / len(graded)
+    max_points = int(block.get("max_points") or 100)
+    left = 0.0
+    if room.phase_deadline_at and room.phase_started_at:
+        total = (room.phase_deadline_at - room.phase_started_at).total_seconds()
+        left = max(0.0, min(1.0, (room.phase_deadline_at - now).total_seconds() / total)) if total > 0 else 0.0
+    return round(max_points * share + int(block.get("speed_bonus") or 0) * share * left)
+
+
 def _auto_score_keywords(content: str, keywords: list[str], max_points: int) -> int | None:
     if not keywords:
         return None
@@ -450,7 +486,10 @@ def submit(db: Session, code: str, round_key: RoundKey, data: LiveSubmitIn, user
     # Image rounds: ignore accidental pasted notes — proof is the image only.
     if round_key in ("image_creation_1", "image_creation_2"):
         notes = ""
-    if notes and (block.get("scoring_keywords") or []):
+    if round_key == "murder_mystery":
+        max_points += int(block.get("speed_bonus") or 0)
+        score = _score_case(notes, block, room, now)
+    if score is None and notes and (block.get("scoring_keywords") or []):
         score = _auto_score_keywords(notes, list(block.get("scoring_keywords") or []), max_points)
 
     sub = LiveRoundSubmission(
@@ -625,14 +664,15 @@ def import_scores(db: Session, room_id: int, files: list[tuple[str, BinaryIO]], 
         (u.username or "").lower(): str(u.id)
         for u in db.scalars(select(User).where(User.id.in_({s.user_id for s in subs.values()})))
     } if subs else {}
-    # The same entry can be in both manifest.json and its own meta.json, with only one of them graded.
-    seen: dict[tuple[str, str], tuple[str, set[int]]] = {}
+    # Scores are added to what a player already has. A ZIP can hold the same entry twice (manifest.json
+    # and its meta.json), so each player gets one score per import: the first one found.
+    seen: dict[tuple[str, str], tuple[str, list[int]]] = {}
     for record in _score_records(files):
         rnd = str(record.get("round_key") or round_key or "")
         uid = record.get("user_id") or by_name.get(str(record.get("username") or "").lower(), "@" + str(record.get("username")))
         key = (str(uid).lower(), _LEGACY_ROUND.get(rnd, rnd))
         who = f"{record.get('display_name') or record.get('username') or key[0]} ({key[1]})"
-        _, scores = seen.setdefault(key, (who, set()))
+        _, scores = seen.setdefault(key, (who, []))
         if record.get("score") is None:
             continue
         score = _whole_score(record["score"])
@@ -654,8 +694,8 @@ def import_scores(db: Session, room_id: int, files: list[tuple[str, BinaryIO]], 
             message = f"{who} {problem}"
             if message not in out.problems:
                 out.problems.append(message)
-        elif score is not None:
-            scores.add(score)
+        elif score is not None and not scores:
+            scores.append(score)
 
     if not seen:
         raise bad_request("no_scores", "No submission records found. Upload the graded ZIP, manifest.json or meta.json files")
@@ -667,16 +707,10 @@ def import_scores(db: Session, room_id: int, files: list[tuple[str, BinaryIO]], 
                 out.ungraded += 1
             continue
         sub = subs[key]
-        new = scores - {sub.score}  # one copy may still hold the score from before
-        if len(new) > 1:
-            out.problems.append(f"{who} has two different scores: {', '.join(map(str, sorted(new)))}")
-        elif new:
-            sub.score = new.pop()
-            sub.scored_at = utcnow()
-            changed.add(key[0])
-            out.updated += 1
-        else:
-            out.unchanged += 1
+        sub.score = (sub.score or 0) + scores[0]
+        sub.scored_at = utcnow()
+        changed.add(key[0])
+        out.updated += 1
     for member in db.scalars(select(LiveRoomMember).where(LiveRoomMember.room_id == room_id)).all():
         if str(member.user_id) in changed:
             _refresh_points(db, room, member)
@@ -828,6 +862,8 @@ def build_submissions_zip(db: Session, room_id: int, round_key: str | None = Non
 
             if row.content and row.content.strip():
                 zf.writestr(f"{folder}/notes.txt", row.content.strip() + "\n")
+                if modern == "murder_mystery":
+                    entry["answers"] = parse_case(row.content)
 
             if row.image_url:
                 loaded = _read_artifact_bytes(row.image_url)

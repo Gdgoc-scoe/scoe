@@ -7,6 +7,7 @@ import { ApiError } from './lib/api'
 import { Layout } from './components/layout/Layout'
 import { HomePage } from './pages/HomePage'
 import { Spinner } from './components/ui/States'
+import { TestRunDirector } from './components/TestRunDirector'
 
 // Route-level code splitting: only the homepage ships in the first bundle.
 const EventsPage = lazy(() => import('./pages/EventsPage').then((m) => ({ default: m.EventsPage })))
@@ -43,6 +44,7 @@ export function App() {
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <BrowserRouter>
+            <TestRunDirector />
             <Suspense fallback={<Spinner />}>
               <Routes>
                 {/* Full-bleed Live Arena world (no campus nav/footer) */}

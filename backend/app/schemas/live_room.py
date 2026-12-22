@@ -36,8 +36,12 @@ class ChallengeConfig(BaseModel):
     reference_image_url: SafeUrl = None
     reveal_image_url: SafeUrl = None  # optional second reveal asset
     chatgpt_url: SafeUrl = None
+    gemini_url: SafeUrl = None  # players pick either assistant
     answer_template: str = ""  # shown to players (murder mystery structured proof)
     scoring_keywords: list[str] = Field(default_factory=list)  # admin-only; stripped from public config
+    # Murder mystery: the right answers (admin-only). Several accepted answers can be split with |.
+    answer_key: dict[str, str] = Field(default_factory=dict)
+    speed_bonus: int = Field(default=0, ge=0, le=1000)  # most that submitting early can add
 
 
 class MasterclassConfig(BaseModel):
@@ -108,7 +112,8 @@ class RoomConfig(BaseModel):
             title="Murder Mystery",
             instructions="Open ChatGPT, solve the case, then paste your structured answer block (include ROOM + PLAYER).",
             answer_template=DEFAULT_MURDER_TEMPLATE,
-            write_seconds=300,  # 5 minutes
+            write_seconds=600,  # 10 minutes
+            speed_bonus=50,
         )
     )
     quiz: QuizConfig = Field(default_factory=QuizConfig)
