@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Copy, Download, Plus, Radio, Trash2, Upload, Users } from 'lucide-react'
+import { Copy, Download, Plus, Radio, RotateCcw, Trash2, Upload, Users } from 'lucide-react'
 import { API_URL, api, errorMessage, mediaUrl } from '../../lib/api'
 import type {
+  EventAdmin,
   LiveQuizConfig,
   LiveQuizQuestion,
   LiveRoomAdmin,
@@ -387,6 +388,25 @@ function RoomConsole({
     onSuccess: () => onDeleted(),
   })
 
+  const events = useQuery({ queryKey: ['admin-events'], queryFn: () => api.get<EventAdmin[]>('/admin/events') })
+  const linkEvent = useMutation({
+    mutationFn: (event_id: number | null) => api.patch<LiveRoomAdmin>(`/admin/live/rooms/${room.id}`, { event_id }),
+    onSuccess: () => { onChanged(); qc.invalidateQueries({ queryKey: ['leaderboard'] }) },
+  })
+
+  const resetAll = useMutation({
+    mutationFn: () => api.post<{ message: string }>(`/admin/live/rooms/${room.id}/scores/reset-all`),
+    onSuccess: () => {
+      onChanged()
+      qc.invalidateQueries({ queryKey: ['admin-live-subs', room.id] })
+      qc.invalidateQueries({ queryKey: ['leaderboard'] })
+    },
+  })
+  const confirmResetAll = () => {
+    if (!window.confirm(`Reset every score in room ${room.code}? All rounds and every player\u2019s total go back to 0, and the room\u2019s points come off the leaderboard. Players and their uploads stay.`)) return
+    resetAll.mutate()
+  }
+
   const confirmDelete = () => {
     if (
       !window.confirm(
@@ -440,6 +460,14 @@ function RoomConsole({
             </button>
             <button
               type="button"
+              onClick={confirmResetAll}
+              disabled={resetAll.isPending}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#fce8e6] text-[#d93025] text-xs font-bold disabled:opacity-60"
+            >
+              <RotateCcw className="w-3.5 h-3.5" /> {resetAll.isPending ? 'Resetting\u2026' : 'Reset all scores'}
+            </button>
+            <button
+              type="button"
               onClick={confirmDelete}
               disabled={del.isPending}
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#fce8e6] text-[#d93025] text-xs font-bold disabled:opacity-60"
@@ -450,11 +478,27 @@ function RoomConsole({
         }
       >
         {del.isError && <p className="text-sm text-[#d93025] mb-3">{errorMessage(del.error)}</p>}
+        {resetAll.isError && <p className="text-sm text-[#d93025] mb-3">{errorMessage(resetAll.error)}</p>}
+        {resetAll.isSuccess && <p className="text-sm text-[#188038] mb-3">{resetAll.data.message}</p>}
         <div className="flex flex-wrap items-center gap-4 mb-5">
           <Toggle label="Accept new joins" checked={room.is_open} onChange={(e) => toggleOpen.mutate(e.target.checked)} />
           <span className="inline-flex items-center gap-1.5 text-sm text-ink-2">
             <Radio className="w-4 h-4 text-[#ea4335]" /> {room.member_count} in room · {room.phase}/{room.subphase}
           </span>
+          <label className="inline-flex items-center gap-2 text-sm font-semibold text-ink">
+            Event
+            <select
+              value={room.event_id ?? ''}
+              disabled={linkEvent.isPending || events.isLoading}
+              onChange={(e) => linkEvent.mutate(e.target.value ? Number(e.target.value) : null)}
+              className="rounded-full border border-line bg-white px-3 py-1.5 text-sm max-w-[16rem]"
+              title="Points from this room count on this event\u2019s leaderboard"
+            >
+              <option value="">No event (overall board only)</option>
+              {events.data?.map((ev) => <option key={ev.id} value={ev.id}>{ev.title}</option>)}
+            </select>
+          </label>
+          {linkEvent.isError && <span className="text-sm text-[#d93025]">{errorMessage(linkEvent.error)}</span>}
         </div>
 
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 mb-4">

@@ -16,7 +16,7 @@ from uuid import UUID
 
 import httpx
 from pydantic import ValidationError
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -24,6 +24,7 @@ from app.core.config import get_settings
 from app.core.database import utcnow
 from app.core.errors import AppError, bad_request, conflict, forbidden, not_found
 from app.models.content import SiteSetting
+from app.models.event import Event
 from app.models.live_room import LiveRoom, LiveRoomMember, LiveRoundSubmission, RoomPhase, RoomSubphase
 from app.models.scoring import PointsEntry
 from app.models.user import User
@@ -229,7 +230,7 @@ def to_state(db: Session, room: LiveRoom, user: User | None) -> LiveRoomState:
 def to_admin(db: Session, room: LiveRoom) -> LiveRoomAdmin:
     base = to_state(db, room, None)
     payload = base.model_dump()
-    payload.update(created_at=room.created_at, full_config=normalize_config(room.config))
+    payload.update(created_at=room.created_at, full_config=normalize_config(room.config), event_id=room.event_id)
     return LiveRoomAdmin(**payload)
 
 
@@ -253,6 +254,7 @@ def create_room(db: Session, data: LiveRoomCreate) -> LiveRoom:
         is_open=True,
         phase=RoomPhase.waiting,
         subphase=RoomSubphase.idle,
+        event_id=_valid_event(db, data.event_id),
     )
     db.add(room)
     db.commit()
@@ -274,9 +276,20 @@ def update_room(db: Session, room_id: int, data: LiveRoomUpdate) -> LiveRoom:
         if live_quiz.running(room, quiz, utcnow()) and new[QUIZ] != quiz.model_dump(mode="json"):
             raise conflict("quiz_running", "The quiz is running. Change its questions after it ends")
         room.config = new
+    if "event_id" in data.model_fields_set and data.event_id != room.event_id:
+        room.event_id = _valid_event(db, data.event_id)
+        # Points already scored in the room move to the new event's board.
+        db.execute(update(PointsEntry).where(PointsEntry.source_key.like(_points_prefix(room) + "%"))
+                   .values(event_id=room.event_id).execution_options(synchronize_session=False))
     db.commit()
     db.refresh(room)
     return room
+
+
+def _valid_event(db: Session, event_id: int | None) -> int | None:
+    if event_id is not None and not db.get(Event, event_id):
+        raise not_found("Event")
+    return event_id
 
 
 def set_phase(db: Session, room_id: int, data: PhaseUpdate) -> LiveRoom:
@@ -362,8 +375,12 @@ def _member(db: Session, room_id: int, user_id: UUID) -> LiveRoomMember | None:
     return db.scalar(select(LiveRoomMember).where(LiveRoomMember.room_id == room_id, LiveRoomMember.user_id == user_id))
 
 
+def _points_prefix(room: LiveRoom) -> str:
+    return f"live:{room.code}:user:"
+
+
 def _points_key(room: LiveRoom, user_id: UUID | str) -> str:
-    return f"live:{room.code}:user:{user_id}"
+    return f"{_points_prefix(room)}{user_id}"
 
 
 def _refresh_points(db: Session, room: LiveRoom, member: LiveRoomMember | None) -> None:
@@ -388,7 +405,7 @@ def _refresh_points(db: Session, room: LiveRoom, member: LiveRoomMember | None) 
     if not entry and member.total_points:
         try:
             with db.begin_nested():
-                db.add(PointsEntry(user_id=member.user_id, points=member.total_points,
+                db.add(PointsEntry(user_id=member.user_id, points=member.total_points, event_id=room.event_id,
                                    reason=f"Live Arena: {room.title}"[:200], source_key=key))
             return
         except IntegrityError:  # scored twice at the same moment
@@ -396,6 +413,8 @@ def _refresh_points(db: Session, room: LiveRoom, member: LiveRoomMember | None) 
     if entry and entry.points != member.total_points:
         entry.points = member.total_points
         entry.created_at = utcnow()
+    if entry:
+        entry.event_id = room.event_id
 
 
 def _require_member(db: Session, room: LiveRoom, user: User) -> LiveRoomMember:
@@ -607,6 +626,24 @@ def reset_scores(db: Session, room_id: int, round_key: str) -> int:
         _refresh_points(db, room, _member(db, room_id, uid))
     db.commit()
     return len(subs)
+
+
+def reset_room(db: Session, room_id: int) -> int:
+    """Clear every score in the room: all rounds, every player's total, and the room's points on the
+    site leaderboard. Players stay in the room and their uploads are kept, so rounds can be graded again."""
+    room = db.get(LiveRoom, room_id)
+    if not room:
+        raise not_found("Room")
+    db.execute(update(LiveRoundSubmission).where(LiveRoundSubmission.room_id == room_id)
+               .values(score=None, scored_at=None).execution_options(synchronize_session=False))
+    db.execute(update(LiveRoomMember).where(LiveRoomMember.room_id == room_id)
+               .values(total_points=0).execution_options(synchronize_session=False))
+    db.execute(delete(PointsEntry).where(PointsEntry.source_key.like(_points_prefix(room) + "%"))
+               .execution_options(synchronize_session=False))
+    n = _member_count(db, room_id)
+    db.commit()
+    db.expire_all()
+    return n
 
 
 def import_scores(db: Session, room_id: int, files: list[tuple[str, BinaryIO]], round_key: str | None = None) -> ScoreImportOut:

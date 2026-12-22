@@ -152,12 +152,14 @@ class ArenaTheme(BaseModel):
 class LiveRoomCreate(BaseModel):
     title: str = Field(min_length=2, max_length=200)
     config: RoomConfig | None = None
+    event_id: int | None = None
 
 
 class LiveRoomUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=2, max_length=200)
     is_open: bool | None = None
     config: RoomConfig | None = None
+    event_id: int | None = None  # send null to unlink
 
 
 class PhaseUpdate(BaseModel):
@@ -250,6 +252,7 @@ class LiveRoomState(ORM):
 class LiveRoomAdmin(LiveRoomState):
     created_at: datetime
     full_config: dict[str, Any]
+    event_id: int | None = None
 
 
 class LiveSubmissionAdmin(ORM):

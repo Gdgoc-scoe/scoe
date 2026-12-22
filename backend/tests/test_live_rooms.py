@@ -242,3 +242,74 @@ def test_import_graded_scores(app_, organizer):
     for junk in (("a.zip", b"nope"), ("a.json", b"{"), ("a.json", b"[]")):
         assert load(junk).status_code == 400
     assert asha.post(f"{base}/scores/import", files=[("files", ("m.json", json.dumps(old)))]).status_code == 403
+
+
+def _score_two_rounds(organizer, room, client, url):
+    me = client.get("/api/auth/me").json()
+    uid = me.get("id") or me["user"]["id"]
+    for rnd, score in (("image_creation_1", 60), ("image_creation_2", 30)):
+        _phase(organizer, room, rnd)
+        assert client.post(f"{url}/rounds/{rnd}/submit", json={"image_url": "/media/live/x.png"}).status_code == 200
+        organizer.post(f"/api/admin/live/rooms/{room['id']}/score", json={"user_id": uid, "round_key": rnd, "score": score})
+
+
+def _event_points(client, slug, username):
+    items = client.get(f"/api/leaderboard?board=event&event={slug}").json()["items"]
+    return next((r["points"] for r in items if r["username"] == username), 0)
+
+
+def test_room_points_count_for_its_event(app_, organizer, db):
+    from tests.conftest import make_event
+
+    ev = make_event(db, slug="promptquest", title="PromptQuest")
+    room, (asha,) = _room(app_, organizer, "asha")
+    url = f"/api/live/rooms/{room['code']}"
+    _score_two_rounds(organizer, room, asha, url)
+    assert _event_points(asha, "promptquest", "asha") == 0  # not linked yet
+    # linking moves points already scored onto the event's board
+    r = organizer.patch(f"/api/admin/live/rooms/{room['id']}", json={"event_id": ev.id})
+    assert r.status_code == 200 and r.json()["event_id"] == ev.id
+    assert _event_points(asha, "promptquest", "asha") == 90 == _site_points(asha, "asha")
+    # later scores keep counting for it
+    me = asha.get("/api/auth/me").json()
+    organizer.post(f"/api/admin/live/rooms/{room['id']}/score", json={"user_id": me.get("id") or me["user"]["id"], "round_key": "image_creation_1", "score": 10})
+    assert _event_points(asha, "promptquest", "asha") == 40
+    # other updates leave the link alone; null unlinks
+    assert organizer.patch(f"/api/admin/live/rooms/{room['id']}", json={"is_open": False}).json()["event_id"] == ev.id
+    assert organizer.patch(f"/api/admin/live/rooms/{room['id']}", json={"event_id": None}).json()["event_id"] is None
+    assert _event_points(asha, "promptquest", "asha") == 0 and _site_points(asha, "asha") == 40
+    assert organizer.patch(f"/api/admin/live/rooms/{room['id']}", json={"event_id": 99999}).status_code == 404
+
+
+def test_reset_all_scores_in_a_room(app_, organizer):
+    room, (asha, ben) = _room(app_, organizer, "asha", "ben")
+    url = f"/api/live/rooms/{room['code']}"
+    _score_two_rounds(organizer, room, asha, url)
+    assert _site_points(asha, "asha") == 90
+    r = organizer.post(f"/api/admin/live/rooms/{room['id']}/scores/reset-all")
+    assert r.status_code == 200, r.text
+    assert asha.get(url).json()["my_points"] == 0 == _site_points(asha, "asha")
+    assert all(row["total_points"] == 0 for row in asha.get(f"{url}/leaderboard").json())
+    # players stay and uploads are kept, so the rounds can be graded again
+    subs = organizer.get(f"/api/admin/live/rooms/{room['id']}/submissions").json()
+    assert len(subs) == 2 and all(s["score"] is None for s in subs)
+    assert asha.get(url).json()["member_count"] == 2
+
+
+def test_admin_clears_leaderboard(app_, organizer, admin, db):
+    from tests.conftest import make_event
+
+    ev = make_event(db, slug="promptquest", title="PromptQuest")
+    room_a, (asha,) = _room(app_, organizer, "asha")
+    room_b, (ben,) = _room(app_, organizer, "ben")
+    organizer.patch(f"/api/admin/live/rooms/{room_a['id']}", json={"event_id": ev.id})
+    _score_two_rounds(organizer, room_a, asha, f"/api/live/rooms/{room_a['code']}")
+    _score_two_rounds(organizer, room_b, ben, f"/api/live/rooms/{room_b['code']}")
+    assert organizer.delete("/api/admin/leaderboard").status_code == 403  # admins only
+    assert admin.delete("/api/admin/leaderboard?event=nope").status_code == 404
+    # one event: only points counted for it go
+    assert admin.delete("/api/admin/leaderboard?event=promptquest").status_code == 200
+    assert _site_points(asha, "asha") == 0 and _site_points(ben, "ben") == 90
+    # everything
+    assert admin.delete("/api/admin/leaderboard").status_code == 200
+    assert asha.get("/api/leaderboard").json()["items"] == []

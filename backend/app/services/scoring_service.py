@@ -2,7 +2,7 @@
 
 import uuid
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -145,6 +145,19 @@ def _badges(db: Session, user_ids: list[uuid.UUID]) -> dict[uuid.UUID, list[Badg
     for uid, a in rows:
         out.setdefault(uid, []).append(BadgeLite(code=a.code, name=a.name, icon=a.icon, color=a.color))
     return out
+
+
+def clear_points(db: Session, event_slug: str | None) -> int:
+    """Delete leaderboard points: all of them, or only those counted for one event."""
+    stmt = delete(PointsEntry)
+    if event_slug:
+        ev = db.scalar(select(Event).where(Event.slug == event_slug))
+        if not ev:
+            raise not_found("Event")
+        stmt = stmt.where(PointsEntry.event_id == ev.id)
+    n = db.execute(stmt.execution_options(synchronize_session=False)).rowcount or 0
+    db.commit()
+    return n
 
 
 def leaderboard(db: Session, board: Board, event_slug: str | None, page: int, page_size: int, me: User | None) -> LeaderboardPage:

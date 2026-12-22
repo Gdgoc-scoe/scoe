@@ -426,6 +426,21 @@ def reset_live_scores(
     return Message(message=f"Cleared {n} score{'' if n == 1 else 's'}")
 
 
+@router.post("/live/rooms/{room_id}/scores/reset-all", response_model=Message)
+def reset_live_room(room_id: int, db: DB, _: Organizer) -> Message:
+    n = live_room_service.reset_room(db, room_id)
+    return Message(message=f"Scores reset for {n} player{'' if n == 1 else 's'}")
+
+
+@router.delete("/leaderboard", response_model=Message)
+def clear_leaderboard(
+    db: DB, _: Admin, event: Annotated[str | None, Query(max_length=200)] = None
+) -> Message:
+    """Admins only: wipe leaderboard points (everything, or one event's)."""
+    n = scoring_service.clear_points(db, event)
+    return Message(message=f"Removed {n} point entr{'y' if n == 1 else 'ies'}")
+
+
 @router.delete("/live/rooms/{room_id}", response_model=Message)
 def delete_live_room(room_id: int, db: DB, _: Organizer) -> Message:
     live_room_service.delete_room(db, room_id)

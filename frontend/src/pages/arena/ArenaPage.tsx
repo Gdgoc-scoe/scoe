@@ -145,7 +145,6 @@ export function ArenaPage() {
                       <p className="crt-note is-error" role="alert">{errorMessage(join.error)}</p>
                     ) : (
                       <p className="crt-note">
-                        Host opens rooms in Admin → Live.{' '}
                         <Link to="/leaderboard" className="crt-link">Season board</Link>
                       </p>
                     )}

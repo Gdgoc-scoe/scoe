@@ -1,7 +1,9 @@
 import { NavLink, Route, Routes } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
-import { CalendarDays, ClipboardCheck, Gamepad2, Gift, LayoutDashboard, Newspaper, Palette, Radio, ShieldAlert, Users } from 'lucide-react'
-import { api } from '../../lib/api'
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { CalendarDays, ClipboardCheck, Gamepad2, Gift, LayoutDashboard, Newspaper, Palette, Radio, ShieldAlert, Trash2, Users } from 'lucide-react'
+import { api, errorMessage } from '../../lib/api'
+import type { EventAdmin } from '../../lib/types'
 import { isStaff, useAuth } from '../../lib/auth'
 import { SignInPrompt, Spinner } from '../../components/ui/States'
 import { EmptyState } from '../../components/ui/PageHeaders'
@@ -57,6 +59,38 @@ function Overview() {
   )
 }
 
+function ClearLeaderboard() {
+  const qc = useQueryClient()
+  const [event, setEvent] = useState('')
+  const events = useQuery({ queryKey: ['admin-events'], queryFn: () => api.get<EventAdmin[]>('/admin/events') })
+  const clear = useMutation({
+    mutationFn: () => api.del<{ message: string }>(`/admin/leaderboard${event ? `?event=${encodeURIComponent(event)}` : ''}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['leaderboard'] }),
+  })
+  const name = event ? events.data?.find((e) => e.slug === event)?.title ?? event : ''
+  const go = () => {
+    const what = event ? `all points counted for \u201c${name}\u201d` : 'ALL leaderboard points for every player'
+    if (!window.confirm(`Delete ${what}? Rankings will be empty until new points are scored. This cannot be undone.`)) return
+    clear.mutate()
+  }
+  return (
+    <Card title="Leaderboard">
+      <p className="text-sm text-ink-2 mb-4">Delete leaderboard rankings, for everything or for one event. Live Arena rooms keep their own scores; use <b>Reset all scores</b> in a room to clear those.</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <select value={event} onChange={(e) => { setEvent(e.target.value); clear.reset() }} className="rounded-full border border-line bg-white px-3 py-2 text-sm max-w-xs">
+          <option value="">All rankings (overall)</option>
+          {events.data?.map((ev) => <option key={ev.id} value={ev.slug}>{ev.title}</option>)}
+        </select>
+        <button type="button" onClick={go} disabled={clear.isPending} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#fce8e6] text-[#d93025] text-sm font-bold disabled:opacity-60">
+          <Trash2 className="w-4 h-4" /> {clear.isPending ? 'Deleting\u2026' : 'Delete rankings'}
+        </button>
+        {clear.isSuccess && <span className="text-sm text-[#188038]">{clear.data.message}</span>}
+        {clear.isError && <span className="text-sm text-[#d93025]">{errorMessage(clear.error)}</span>}
+      </div>
+    </Card>
+  )
+}
+
 export function AdminPage() {
   const { user, loading } = useAuth()
   if (loading) return <Spinner />
@@ -91,7 +125,7 @@ export function AdminPage() {
         ))}
       </nav>
       <Routes>
-        <Route index element={<Overview />} />
+        <Route index element={<div className="space-y-5"><Overview />{user.role === 'admin' && <ClearLeaderboard />}</div>} />
         <Route path="events" element={<AdminEvents />} />
         <Route path="live" element={<AdminLiveRooms />} />
         <Route path="live-look" element={<AdminArenaLook />} />

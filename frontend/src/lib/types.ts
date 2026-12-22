@@ -531,6 +531,7 @@ export interface ArenaTheme {
 export interface LiveRoomAdmin extends LiveRoomState {
   created_at: string
   full_config: LiveRoomConfig
+  event_id: number | null
 }
 
 export interface LiveLeaderboardRow {

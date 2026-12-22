@@ -44,6 +44,8 @@ class LiveRoom(Base):
     phase_deadline_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     # Event configs: image_creation_1/2, masterclass, murder_mystery, quiz
     config: Mapped[dict] = mapped_column(JSON, default=dict)
+    # Points scored in the room count on this event's leaderboard too.
+    event_id: Mapped[int | None] = mapped_column(ForeignKey("events.id", ondelete="SET NULL"), index=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
     members: Mapped[list["LiveRoomMember"]] = relationship(back_populates="room", cascade="all, delete-orphan")
