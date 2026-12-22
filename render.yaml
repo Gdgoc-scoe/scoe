@@ -1,7 +1,6 @@
 # Render Blueprint for the GDG SCOE API (FastAPI, built from backend/Dockerfile).
 # The site itself is served by Vercel at https://gdgocscoe.in, which forwards /api and /media here,
 # so the browser only ever talks to gdgocscoe.in and sign-in cookies stay first-party.
-# Until the gdgocscoe.in DNS is live, FRONTEND_URL and API_URL point at gdgocscoe.vercel.app.
 #
 # Values marked `sync: false` are secrets: Render asks for them when you create the Blueprint.
 # For an event, switch the instance type to a paid size in the dashboard, then back afterwards
@@ -22,9 +21,9 @@ services:
       - key: DATABASE_URL # Supabase > Connect > Session pooler URI (port 5432)
         sync: false
       - key: FRONTEND_URL
-        value: https://gdgocscoe.vercel.app
+        value: https://gdgocscoe.in
       - key: API_URL
-        value: https://gdgocscoe.vercel.app
+        value: https://gdgocscoe.in
       - key: CORS_ORIGINS
         value: https://gdgocscoe.in,https://www.gdgocscoe.in
       - key: COOKIE_SECURE
