@@ -1,6 +1,7 @@
+import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Crown } from 'lucide-react'
-import { useEvents, useLeaderboard } from '../lib/queries'
+import { LEADERBOARD_MS, useEvents, useLeaderboard } from '../lib/queries'
 import { useAuth } from '../lib/auth'
 import type { Board, LeaderboardRow } from '../lib/types'
 import { EmptyState } from '../components/ui/PageHeaders'
@@ -39,6 +40,20 @@ function Row({ r, me }: { r: LeaderboardRow; me?: boolean }) {
         <span className="block text-[10px] uppercase tracking-wider text-ink-3">pts</span>
       </span>
     </li>
+  )
+}
+
+function NextUpdate({ since }: { since: number }) {
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [])
+  const left = Math.min(LEADERBOARD_MS / 1000, Math.ceil((since + LEADERBOARD_MS - now) / 1000))
+  return (
+    <p className="mt-4 px-1 text-xs text-ink-3 tabular-nums">
+      {left > 0 ? `Next update in ${left}s` : 'Updating…'}
+    </p>
   )
 }
 
@@ -91,7 +106,8 @@ export function LeaderboardPage() {
         </label>
       )}
 
-      <div className="mt-6 rounded-3xl border border-line bg-surface p-2 sm:p-3">
+      {q.data && <NextUpdate since={q.dataUpdatedAt} />}
+      <div className="mt-2 rounded-3xl border border-line bg-surface p-2 sm:p-3">
         {board === 'event' && !event ? (
           <p className="py-10 text-center text-sm text-ink-3">Pick an event to see its rankings.</p>
         ) : q.isLoading ? (

@@ -438,8 +438,11 @@ export function useArenaIntro() {
       if (slow > 40) screen.dataset.crt = 'lite'
     }
 
-    // The per-line warp is heavy, and hard to read at phone size. Touch devices get the light version.
-    screen.dataset.crt = still ? 'off' : window.matchMedia?.('(pointer: coarse)').matches ? 'lite' : 'full'
+    // The per-line warp is heavy, and hard to read at phone size. Touch devices get the light version,
+    // and so does Safari, which can draw nothing at all for an SVG filter on page content.
+    const safari = /^((?!chrome|chromium|crios|fxios|edg|android).)*safari/i.test(navigator.userAgent)
+    const light = safari || window.matchMedia?.('(pointer: coarse)').matches
+    screen.dataset.crt = still ? 'off' : light ? 'lite' : 'full'
     layout()
     raf = requestAnimationFrame(loop)
     const observer = new ResizeObserver(layout)

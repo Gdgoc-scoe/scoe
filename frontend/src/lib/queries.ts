@@ -49,11 +49,15 @@ export const useActivity = (slug: string) =>
 export const useRankings = (slug: string) =>
   useQuery({ queryKey: keys.rankings(slug), queryFn: () => api.get<RankingRow[]>(`/arena/activities/${slug}/rankings`), refetchInterval: 20_000 })
 
+/** Rankings refresh together on this timer rather than jumping about with every single point. */
+export const LEADERBOARD_MS = 30_000
+
 export const useLeaderboard = (p: { board: Board; event?: string; page: number; page_size?: number }) =>
   useQuery({
     queryKey: keys.leaderboard(p),
     queryFn: () => api.get<LeaderboardPage>(`/leaderboard${qs({ ...p, page_size: p.page_size ?? 20 })}`),
     placeholderData: (prev) => prev,
+    refetchInterval: LEADERBOARD_MS,
     enabled: p.board !== 'event' || !!p.event,
   })
 

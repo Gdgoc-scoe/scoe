@@ -1,12 +1,15 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Copy, Download, Plus, Radio, Trash2, Users } from 'lucide-react'
+import { Copy, Download, Plus, Radio, Trash2, Upload, Users } from 'lucide-react'
 import { API_URL, api, errorMessage, mediaUrl } from '../../lib/api'
 import type {
+  LiveQuizConfig,
+  LiveQuizQuestion,
   LiveRoomAdmin,
   LiveRoomConfig,
   LiveRoundConfig,
   LiveRoundKey,
+  LiveScoreImport,
   LiveSubmissionAdmin,
   RoomPhase,
   RoomSubphase,
@@ -20,13 +23,14 @@ const PHASES: { id: RoomPhase; label: string }[] = [
   { id: 'image_creation_2', label: 'Image · R2' },
   { id: 'masterclass', label: 'Masterclass' },
   { id: 'murder_mystery', label: 'Murder mystery' },
-  { id: 'code_fix', label: 'Code fix' },
+  { id: 'quiz', label: 'Quiz' },
   { id: 'finished', label: 'Finished' },
 ]
 const IMAGE_SUBS: RoomSubphase[] = ['idle', 'reveal', 'writing', 'results']
-const SIMPLE_SUBS: RoomSubphase[] = ['idle', 'writing'] // murder mystery + code fix: idle → play only
-const PLAYABLE: LiveRoundKey[] = ['image_creation_1', 'image_creation_2', 'murder_mystery', 'code_fix']
-const SIMPLE_PLAY: LiveRoundKey[] = ['murder_mystery', 'code_fix']
+const SIMPLE_SUBS: RoomSubphase[] = ['idle', 'writing'] // murder mystery: idle → play only
+const QUIZ_SUBS: RoomSubphase[] = ['idle', 'writing', 'results']
+const PLAYABLE: LiveRoundKey[] = ['image_creation_1', 'image_creation_2', 'murder_mystery']
+const SIMPLE_PLAY: RoomPhase[] = ['murder_mystery', 'quiz']
 const IMAGE_PLAY: LiveRoundKey[] = ['image_creation_1', 'image_creation_2']
 
 const emptyRound = (title: string, instructions: string): LiveRoundConfig => ({
@@ -42,7 +46,8 @@ const emptyRound = (title: string, instructions: string): LiveRoundConfig => ({
   scoring_keywords: [],
 })
 
-const defaultConfig = (): LiveRoomConfig => ({
+// The quiz has no fallback here: the server always sends one, with its questions.
+const defaultConfig = (): Omit<LiveRoomConfig, 'quiz'> => ({
   image_creation_1: emptyRound(
     'Image Creation — Round 1',
     'Memorize the reference, recreate it in ChatGPT, then upload your result image.',
@@ -66,16 +71,9 @@ const defaultConfig = (): LiveRoomConfig => ({
     answer_template:
       'ROOM: <room-code>\nPLAYER: <your-username>\nCULPRIT:\nWEAPON:\nLOCATION:\nMOTIVE:\nKEY_CLUE:\n',
   },
-  code_fix: {
-    ...emptyRound(
-      'Code Fix',
-      'Open ChatGPT, fix the broken code there, then upload your corrected code file.',
-    ),
-    write_seconds: 300,
-  },
 })
 
-function mergeConfig(raw?: Partial<LiveRoomConfig> | null): LiveRoomConfig {
+function mergeConfig(raw: LiveRoomConfig): LiveRoomConfig {
   const d = defaultConfig()
   return {
     image_creation_1: { ...d.image_creation_1, ...(raw?.image_creation_1 || {}) },
@@ -86,7 +84,7 @@ function mergeConfig(raw?: Partial<LiveRoomConfig> | null): LiveRoomConfig {
       tips: raw?.masterclass?.tips?.length ? raw.masterclass.tips : d.masterclass.tips,
     },
     murder_mystery: { ...d.murder_mystery, ...(raw?.murder_mystery || {}) },
-    code_fix: { ...d.code_fix, ...(raw?.code_fix || {}) },
+    quiz: raw.quiz,
   }
 }
 
@@ -105,7 +103,7 @@ export function AdminLiveRooms() {
   )
 
   const create = useMutation({
-    mutationFn: () => api.post<LiveRoomAdmin>('/admin/live/rooms', { title: 'Prompt Wars Live', config: defaultConfig() }),
+    mutationFn: () => api.post<LiveRoomAdmin>('/admin/live/rooms', { title: 'Prompt Wars Live' }),
     onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: ['admin-live-rooms'] })
       setSelectedId(r.id)
@@ -134,7 +132,7 @@ export function AdminLiveRooms() {
   })
 
   const deleteRoomConfirm = (r: LiveRoomAdmin) => {
-    if (!window.confirm(`Delete room ${r.code} (“${r.title}”)? All members and uploads for this room will be removed.`)) {
+    if (!window.confirm(`Delete room ${r.code} (“${r.title}”)? Its members, uploads and the points it added to the main leaderboard will be removed.`)) {
       return
     }
     deleteRoom.mutate(r.id)
@@ -179,7 +177,7 @@ export function AdminLiveRooms() {
         }
       >
         <p className="text-sm text-ink-2 mb-4">
-          Flow: Image Creation (2 rounds) → Masterclass hold screen → Murder Mystery → Code Fix. Players join at{' '}
+          Flow: Image Creation (2 rounds) → Masterclass hold screen → Murder Mystery → Quiz. Players join at{' '}
           <code className="text-xs bg-surface-2 px-1.5 py-0.5 rounded">/arena</code>.
         </p>
         {create.isError && <p className="text-sm text-[#d93025] mb-3">{errorMessage(create.error)}</p>}
@@ -392,7 +390,7 @@ function RoomConsole({
   const confirmDelete = () => {
     if (
       !window.confirm(
-        `Delete room ${room.code} (“${room.title}”)? This removes all members and submissions. This cannot be undone.`,
+        `Delete room ${room.code} (“${room.title}”)? This removes its members, submissions and the points it added to the main leaderboard. This cannot be undone.`,
       )
     ) {
       return
@@ -422,8 +420,14 @@ function RoomConsole({
 
   const copyCode = () => navigator.clipboard?.writeText(room.code)
   const isImagePhase = IMAGE_PLAY.includes(room.phase as LiveRoundKey)
-  const isSimplePhase = SIMPLE_PLAY.includes(room.phase as LiveRoundKey)
-  const subButtons = isImagePhase ? IMAGE_SUBS : isSimplePhase ? SIMPLE_SUBS : []
+  const isSimplePhase = SIMPLE_PLAY.includes(room.phase)
+  const quizRunning = !!room.quiz && room.quiz.stage !== 'done'
+  const goTo = (phase: RoomPhase, subphase: RoomSubphase) => {
+    if (quizRunning && !window.confirm('The quiz is running. Stop it for everyone?')) return
+    if (phase === 'quiz' && subphase === 'writing' && room.subphase !== 'idle' && !window.confirm('Start the quiz again? Scores from this run will be cleared.')) return
+    setPhase.mutate({ phase, subphase })
+  }
+  const subButtons = isImagePhase ? IMAGE_SUBS : room.phase === 'quiz' ? QUIZ_SUBS : isSimplePhase ? SIMPLE_SUBS : []
 
   return (
     <div className="space-y-5">
@@ -459,7 +463,7 @@ function RoomConsole({
               key={id}
               type="button"
               disabled={setPhase.isPending}
-              onClick={() => setPhase.mutate({ phase: id, subphase: 'idle' })}
+              onClick={() => goTo(id, 'idle')}
               className={cn(
                 'rounded-xl border px-3 py-2 text-left text-sm font-bold',
                 room.phase === id ? 'border-accent bg-accent-soft text-accent' : 'border-line text-ink-2 hover:text-ink',
@@ -477,7 +481,7 @@ function RoomConsole({
                 key={sub}
                 type="button"
                 disabled={setPhase.isPending}
-                onClick={() => setPhase.mutate({ phase: room.phase, subphase: sub })}
+                onClick={() => goTo(room.phase, sub)}
                 className={cn(
                   'px-3 py-1.5 rounded-full border text-xs font-bold uppercase',
                   room.subphase === sub
@@ -485,10 +489,17 @@ function RoomConsole({
                     : 'border-line text-ink-2',
                 )}
               >
-                {sub === 'writing' ? 'play' : sub}
+                {sub === 'writing' ? (room.phase === 'quiz' ? 'start quiz' : 'play') : sub}
               </button>
             ))}
           </div>
+        )}
+        {room.phase === 'quiz' && (
+          <p className="text-sm text-ink-2 mt-2">
+            {quizRunning
+              ? 'The quiz is running. It ends by itself when time is up, or press Results once everyone is done.'
+              : room.subphase === 'results' ? 'Quiz finished. Players see the results.' : 'Everyone starts together and answers at their own pace. The results follow by themselves.'}
+          </p>
         )}
         {setPhase.isError && <p className="text-sm text-[#d93025] mt-2">{errorMessage(setPhase.error)}</p>}
       </Card>
@@ -558,12 +569,8 @@ function RoomConsole({
             showAnswerTemplate
             showKeywords
           />
-          <ChallengeEditor
-            label="Code Fix (idle → play — upload corrected code)"
-            value={cfg.code_fix}
-            onChange={(code_fix) => setCfg({ ...cfg, code_fix })}
-          />
         </div>
+        <QuizEditor value={cfg.quiz} onChange={(quiz) => setCfg({ ...cfg, quiz })} />
 
         <Field label="Room title" className="mt-5 max-w-md">
           <Input value={title} onChange={(e) => setTitle(e.target.value)} />
@@ -586,7 +593,6 @@ function RoomConsole({
             <DownloadZipButton roomId={room.id} roundKey="image_creation_1" label="ZIP Image R1" />
             <DownloadZipButton roomId={room.id} roundKey="image_creation_2" label="ZIP Image R2" />
             <DownloadZipButton roomId={room.id} roundKey="murder_mystery" label="ZIP Mystery" />
-            <DownloadZipButton roomId={room.id} roundKey="code_fix" label="ZIP Code fix" />
             <DownloadZipButton roomId={room.id} label="ZIP all events" />
           </div>
         }
@@ -594,7 +600,16 @@ function RoomConsole({
         <p className="text-sm text-ink-2 mb-3">
           ZIPs use <code className="text-xs bg-surface-2 px-1 rounded">{'{room}/{event}/{round}/{player}/'}</code> plus{' '}
           <code className="text-xs bg-surface-2 px-1 rounded">manifest.json</code> for offline scoring.
+          Pick the round, then import the image grader's results, or the ZIP/JSON files with <code className="text-xs bg-surface-2 px-1 rounded">score</code> filled in.
         </p>
+        <ImportScores
+          roomId={room.id}
+          round={filterRound}
+          onDone={() => {
+            onChanged()
+            void qc.invalidateQueries({ queryKey: ['admin-live-subs', room.id] })
+          }}
+        />
         {(subs.data ?? []).length === 0 && <p className="text-sm text-ink-3">No uploads for the current filter yet.</p>}
         <ul className="space-y-3">
           {(subs.data ?? []).map((s) => (
@@ -618,6 +633,8 @@ function RoomConsole({
                   }}
                 >
                   <input
+                    // Re-created when the score changes (an import, another organiser), so it never shows a stale value.
+                    key={s.score ?? 'none'}
                     name="score"
                     type="number"
                     min={0}
@@ -654,6 +671,151 @@ function RoomConsole({
           ))}
         </ul>
       </Card>
+    </div>
+  )
+}
+
+const BLANK_QUESTION: LiveQuizQuestion = { prompt: '', options: ['', '', '', ''], correct: 0 }
+
+function QuizEditor({ value, onChange }: { value: LiveQuizConfig; onChange: (next: LiveQuizConfig) => void }) {
+  const questions = value.questions ?? []
+  const setQuestion = (i: number, next: Partial<LiveQuizQuestion>) =>
+    onChange({ ...value, questions: questions.map((q, j) => (j === i ? { ...q, ...next } : q)) })
+  const number = (key: 'question_seconds' | 'speed_bonus' | 'points_per_question', label: string) => (
+    <Field label={label}>
+      <Input type="number" value={value[key]} onChange={(e) => onChange({ ...value, [key]: Number(e.target.value) })} />
+    </Field>
+  )
+  return (
+    <div className="mt-4 space-y-3 rounded-2xl border border-line p-4">
+      <h3 className="text-sm font-bold text-ink">Quiz ({questions.length} questions, scored automatically)</h3>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Field label="Title">
+          <Input value={value.title} onChange={(e) => onChange({ ...value, title: e.target.value })} />
+        </Field>
+        <Field label="Instructions">
+          <Input value={value.instructions} onChange={(e) => onChange({ ...value, instructions: e.target.value })} />
+        </Field>
+      </div>
+      <div className="grid gap-2 grid-cols-3">
+        {number('question_seconds', 'Sec per question')}
+        {number('points_per_question', 'Points each')}
+        {number('speed_bonus', 'Max speed bonus')}
+      </div>
+      <p className="text-xs text-ink-3">Players go at their own pace, with {questions.length * value.question_seconds} seconds for the whole quiz. Finishing sooner earns more
+        of the speed bonus, in proportion to right answers. Select the circle next to the right answer.
+      </p>
+      <ol className="grid gap-3 lg:grid-cols-2">
+        {questions.map((q, i) => (
+          <li key={i} className="space-y-2 rounded-xl border border-line p-3">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-bold text-ink-2 w-6">{i + 1}.</span>
+              <Input aria-label={`Question ${i + 1}`} value={q.prompt} maxLength={300} onChange={(e) => setQuestion(i, { prompt: e.target.value })} />
+              <button
+                type="button" aria-label={`Remove question ${i + 1}`} disabled={questions.length === 1}
+                onClick={() => onChange({ ...value, questions: questions.filter((_, j) => j !== i) })}
+                className="p-1.5 rounded-full text-[#d93025] disabled:opacity-40"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+            {q.options.map((text, o) => (
+              <div key={o} className="flex items-center gap-2 pl-8">
+                <input
+                  type="radio" name={`quiz-correct-${i}`} checked={q.correct === o}
+                  aria-label={`Option ${o + 1} is right`} onChange={() => setQuestion(i, { correct: o })}
+                />
+                <Input
+                  aria-label={`Question ${i + 1}, option ${o + 1}`} value={text} maxLength={120}
+                  onChange={(e) => setQuestion(i, { options: q.options.map((old, j) => (j === o ? e.target.value : old)) })}
+                />
+              </div>
+            ))}
+          </li>
+        ))}
+      </ol>
+      <button
+        type="button" disabled={questions.length >= 30}
+        onClick={() => onChange({ ...value, questions: [...questions, BLANK_QUESTION] })}
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-line text-xs font-bold text-ink disabled:opacity-60"
+      >
+        <Plus className="w-3.5 h-3.5" /> Add question
+      </button>
+    </div>
+  )
+}
+
+/** Graded files back in: the ZIP from above with scores filled in, its manifest.json, or meta.json files. */
+function ImportScores({ roomId, round, onDone }: { roomId: number; round?: LiveRoundKey; onDone: () => void }) {
+  const input = useRef<HTMLInputElement>(null)
+  const [roundKey, setRoundKey] = useState<LiveRoundKey>(round ?? 'image_creation_1')
+  const load = useMutation({
+    mutationFn: (files: File[]) => {
+      const body = new FormData()
+      files.forEach((f) => body.append('files', f))
+      return api.post<LiveScoreImport>(`/admin/live/rooms/${roomId}/scores/import?round_key=${roundKey}`, body)
+    },
+    onSuccess: onDone,
+  })
+  const reset = useMutation({
+    mutationFn: () => api.post<{ message: string }>(`/admin/live/rooms/${roomId}/scores/reset?round_key=${roundKey}`),
+    onSuccess: () => {
+      load.reset()
+      onDone()
+    },
+  })
+  const label = { image_creation_1: 'Image R1', image_creation_2: 'Image R2', murder_mystery: 'Murder mystery' }[roundKey as string] ?? roundKey
+  const r = load.data
+  return (
+    <div className="mb-4" role="status">
+      <input
+        ref={input} type="file" accept=".zip,.json" multiple className="hidden"
+        onChange={(e) => {
+          const files = Array.from(e.target.files ?? [])
+          e.target.value = ''
+          if (files.length) load.mutate(files)
+        }}
+      />
+      <select
+        aria-label="Round these scores are for" value={roundKey}
+        onChange={(e) => setRoundKey(e.target.value as LiveRoundKey)}
+        className={cn(inputCls, 'w-auto mr-2 inline-block')}
+      >
+        <option value="image_creation_1">Image R1</option>
+        <option value="image_creation_2">Image R2</option>
+        <option value="murder_mystery">Murder mystery</option>
+      </select>
+      <button
+        type="button" disabled={load.isPending} onClick={() => input.current?.click()}
+        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-accent text-white text-sm font-bold disabled:opacity-60"
+      >
+        <Upload className="w-4 h-4" /> {load.isPending ? 'Importing…' : 'Import graded scores'}
+      </button>
+      <button
+        type="button" disabled={reset.isPending}
+        onClick={() => {
+          if (window.confirm(`Clear every ${label} score? Players' totals and the leaderboard drop those points. Their entries stay, so you can import again.`)) reset.mutate()
+        }}
+        className="ml-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#fce8e6] text-[#d93025] text-sm font-bold disabled:opacity-60"
+      >
+        <Trash2 className="w-4 h-4" /> {reset.isPending ? 'Clearing…' : `Reset ${label} scores`}
+      </button>
+      {reset.data && <p className="text-sm text-ink-2 mt-2">{reset.data.message}.</p>}
+      {reset.isError && <p className="text-sm text-[#d93025] mt-2">{errorMessage(reset.error)}</p>}
+      {load.isError && <p className="text-sm text-[#d93025] mt-2">{errorMessage(load.error)}</p>}
+      {r && (
+        <div className="text-sm mt-2 text-ink-2">
+          <p>
+            <b className="text-ink">{r.updated} updated</b>, {r.unchanged} already the same, {r.ungraded} without a score yet
+            {r.problems.length > 0 && <>, <b className="text-[#d93025]">{r.problems.length} skipped</b></>}.
+          </p>
+          {r.problems.length > 0 && (
+            <ul className="mt-1 list-disc pl-5 text-[#d93025] max-h-48 overflow-auto">
+              {r.problems.map((p) => <li key={p}>{p}</li>)}
+            </ul>
+          )}
+        </div>
+      )}
     </div>
   )
 }
