@@ -1,11 +1,11 @@
 """Public Live Arena room API — join by code, poll state, submit, temporary leaderboard."""
 
-from typing import Annotated, Literal
+from typing import Annotated
 
-from fastapi import APIRouter, Path, Query, UploadFile
+from fastapi import APIRouter, Path, UploadFile
 
 from app.core.deps import DB, CurrentUser, OptionalUser
-from app.schemas.live_room import JoinIn, LeaderboardRow, LiveRoomState, LiveSubmitIn, RoundKey
+from app.schemas.live_room import JoinIn, LeaderboardRow, LiveRoomState, LiveSubmitIn, QuizAnswerIn, RoundKey
 from app.services import live_room_service as svc
 from app.services import storage
 
@@ -38,17 +38,19 @@ async def upload_artifact(
     file: UploadFile,
     db: DB,
     user: CurrentUser,
-    kind: Annotated[Literal["image", "code"], Query()] = "image",
 ) -> dict:
-    """Players upload a result image (image rounds) or corrected code file (code fix)."""
+    """Players upload their result image."""
     room = svc.get_by_code(db, code)
     svc._require_member(db, room, user)
     data = await file.read()
-    if kind == "code":
-        url = storage.save_code_file(data, "live", file.filename)
-    else:
-        url = storage.save_image(data, "live")
-    return {"url": url}
+    return {"url": storage.save_image(data, "live")}
+
+
+@router.post("/rooms/{code}/quiz/answer", response_model=LiveRoomState)
+def answer_quiz(
+    code: Annotated[str, Path(min_length=4, max_length=12)], data: QuizAnswerIn, db: DB, user: CurrentUser
+) -> LiveRoomState:
+    return svc.answer_quiz(db, code, data, user)
 
 
 @router.post("/rooms/{code}/rounds/{round_key}/submit", response_model=LiveRoomState)

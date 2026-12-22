@@ -14,7 +14,7 @@ import './arena-intro.css'
 const BOOT_MS = 2000
 /** Scroll distance per second of intro, in viewport heights. */
 const VH_PER_SECOND = 55
-const TICKER = 'MASTERCLASS · MURDER MYSTERY · CODE FIX · IMAGE CREATION · '
+const TICKER = 'MASTERCLASS · MURDER MYSTERY · QUIZ · IMAGE CREATION · '
 
 export function ArenaPage() {
   const { user, loading } = useAuth()
@@ -183,6 +183,10 @@ export function ArenaPage() {
           </div>
         </div>
 
+        {/* A way home without playing the intro. Once the TV is on, its own "Campus" link takes over. */}
+        {(phase === 'ready' || phase === 'playing') && (
+          <Link to="/" className="arena-back">← HOME</Link>
+        )}
         <div className="arena-corner">
           <LookSwitch look={intro.look} onChoose={intro.chooseLook} />
           {(phase === 'ready' || phase === 'playing') && <SoundButton className="arena-sound" />}

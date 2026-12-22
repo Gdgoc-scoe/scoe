@@ -15,7 +15,7 @@ interface ScreenProps {
   state: LiveRoomState
 }
 
-/** Shared frame for the four playable rounds. */
+/** Shared frame for the rounds with an entry to send in. */
 function Round({ state, roundKey, children }: ScreenProps & { roundKey: LiveRoundKey; children: ReactNode }) {
   const cfg = getRoundConfig(state, roundKey)
   return (
@@ -180,58 +180,6 @@ export function MurderMysteryScreen({ state }: ScreenProps) {
               chatgptUrl={cfg.chatgpt_url}
               mode="answer"
               placeholder={template}
-            />
-          </>
-        ))}
-    </Round>
-  )
-}
-
-/* ---- Code Fix: a terminal with bugs in it ------------------------------------- */
-
-function Bug({ style }: { style?: React.CSSProperties }) {
-  return (
-    <svg className="lv-bug" style={style} viewBox="0 0 11 8" shapeRendering="crispEdges" aria-hidden>
-      <path fill="#ff5c5c" d="M3 1h5v1h1v4H8v1H3V6H2V2h1z" />
-      <path fill="#0a0305" d="M5 1h1v6H5zM3 3h1v1H3zM7 4h1v1H7z" />
-      <path className="lv-step-a" fill="#ff5c5c" d="M1 1h1v1H1zM0 4h2v1H0zM1 7h1v1H1zM9 1h1v1H9zM9 4h2v1H9zM9 7h1v1H9zM4 0h1v1H4z" />
-      <path className="lv-step-b" fill="#ff5c5c" d="M0 2h2v1H0zM1 4h1v1H1zM0 6h2v1H0zM9 2h2v1H9zM9 4h1v1H9zM9 6h2v1H9zM6 0h1v1H6z" />
-    </svg>
-  )
-}
-
-export function CodeFixScreen({ state }: ScreenProps) {
-  const cfg = getRoundConfig(state, 'code_fix')
-  return (
-    <Round state={state} roundKey="code_fix">
-      {(state.subphase === 'idle' || state.subphase === 'reveal') && (
-        <Idle
-          art={
-            <div className="lv-terminal" aria-hidden>
-              <p>&gt; run arena.exe</p>
-              <p>&gt; loading challenge</p>
-              <p className="lv-red">! something is moving in the code</p>
-              <Bug style={{ top: '18%', animationDuration: '9s' }} />
-              <Bug style={{ top: '52%', animationDuration: '13s', animationDelay: '-6s' }} />
-              <Bug style={{ top: '76%', animationDuration: '7s', animationDelay: '-3s' }} />
-            </div>
-          }
-          title="COMPILING BUGS"
-          line={cfg.instructions || 'Broken code is on its way. Get ChatGPT ready.'}
-        />
-      )}
-      {state.subphase === 'writing' &&
-        (myRound(state, 'code_fix')?.submitted ? (
-          <LockedIn stamp="PATCH SENT" line="Your fix is with the host. Watch the board." />
-        ) : (
-          <>
-            <p className="lv-lead">{cfg.instructions || 'Find the bug with ChatGPT and bring back working code.'}</p>
-            <Submit
-              code={state.code}
-              roundKey="code_fix"
-              chatgptUrl={cfg.chatgpt_url}
-              mode="code"
-              placeholder="Paste your fixed code here…"
             />
           </>
         ))}

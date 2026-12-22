@@ -18,7 +18,7 @@ export function MusicDisc({ variant = 'floating' }: { variant?: 'floating' | 'he
     }
   }
   if (error) return null
-  const label = on ? 'Pause the GDG SCOE anthem' : 'Play the GDG SCOE anthem'
+  const label = on ? 'Pause the GDGoC SCOE anthem' : 'Play the GDGoC SCOE anthem'
   return (
     <button type="button" onClick={toggle} aria-pressed={on} title={label} aria-label={label}
       className={variant === 'header' ? 'mi-disc mi-disc-header' : 'mi-disc mi-disc-floating grid'}>
@@ -30,7 +30,7 @@ export function MusicDisc({ variant = 'floating' }: { variant?: 'floating' | 'he
           <svg viewBox="0 0 24 24" width="22" height="22"><path d="M7 4 L20 12 L7 20 Z" fill="#fff" stroke="#000" strokeWidth="1.5" strokeLinejoin="round" /></svg>
         )}
       </span>
-      {variant === 'floating' && <span className="mi-disc-tip" aria-hidden="true">{on ? 'Now playing · GDG SCOE anthem' : 'Play the anthem ♪'}</span>}
+      {variant === 'floating' && <span className="mi-disc-tip" aria-hidden="true">{on ? 'Now playing · GDGoC SCOE anthem' : 'Play the anthem ♪'}</span>}
       {on && <span className="mi-disc-eq" aria-hidden="true"><i /><i /><i /><i /></span>}
     </button>
   )

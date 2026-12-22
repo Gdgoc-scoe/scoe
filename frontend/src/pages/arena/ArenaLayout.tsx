@@ -61,7 +61,7 @@ export function ArenaLayout() {
             ← CAMPUS
           </Link>
           <div className="arena-chrome-brand">
-            <span className="px-title text-[8px] sm:text-[9px] text-[var(--px-cyan)]">GDG SCOE</span>
+            <span className="px-title text-[8px] sm:text-[9px] text-[var(--px-cyan)]">GDGoC SCOE</span>
             <span className="px-title text-[7px] text-[var(--px-pink)]">ARENA OS</span>
           </div>
           <div className="px-chip text-[var(--px-muted)] !text-sm !py-1">

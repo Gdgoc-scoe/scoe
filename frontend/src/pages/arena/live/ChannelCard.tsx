@@ -6,7 +6,7 @@ import { channelOf, type RoomLookKey } from '../liveHelpers'
 const STING: Partial<Record<RoomLookKey, SoundName>> = {
   class: 'chime',
   mystery: 'noir',
-  code: 'modem',
+  quiz: 'fanfare',
   over: 'gameOver',
 }
 

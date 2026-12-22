@@ -1,5 +1,5 @@
 /*
- * "Build It Loud" — an original 8-bar loop for GDG SCOE, synthesised live with Web Audio
+ * "Build It Loud" — an original 8-bar loop for GDGoC SCOE, synthesised live with Web Audio
  * (no audio files). Am – F – C – G at 112 bpm: kick/snare/hats, a saw bass, square chord
  * stabs and a lead melody. Starts only when the visitor presses play.
  */

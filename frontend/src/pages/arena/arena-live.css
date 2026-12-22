@@ -163,12 +163,6 @@
   }
 }
 
-.lv-coderain {
-  width: 100%;
-  height: 100%;
-  opacity: 0.15;
-}
-
 .lv-confetti i {
   position: absolute;
   top: -20px;
@@ -376,9 +370,6 @@
 .lv-error {
   font-size: 0.95rem;
   color: var(--bad);
-}
-.lv-red {
-  color: var(--accent-2);
 }
 .lv-notice {
   min-height: 90dvh;
@@ -834,38 +825,6 @@ p.lv-notice {
   }
 }
 
-.lv-terminal {
-  position: relative;
-  width: min(34rem, 78vw);
-  padding: 1.3rem 1.5rem 3.4rem;
-  overflow: hidden;
-  text-align: left;
-  font: 1.4rem/1.5 'VT323', monospace;
-  color: var(--accent);
-  background: var(--well);
-  border: 1px solid var(--line);
-  border-top: 3px solid var(--accent);
-}
-.lv-bug {
-  position: absolute;
-  left: -3rem;
-  width: 2.2rem;
-  color: var(--accent-2);
-  animation: lv-crawl 9s linear infinite;
-}
-.lv-bug path[fill='#ff5c5c'] {
-  fill: currentColor;
-}
-@keyframes lv-crawl {
-  40%,
-  50% {
-    transform: translate(16rem, 10px);
-  }
-  to {
-    transform: translate(42rem, -14px);
-  }
-}
-
 /* ---- Image: the picture you must remember ------------------------------------ */
 
 .lv-reveal {
@@ -991,10 +950,6 @@ p.lv-notice {
   background: var(--well);
   transition: background 0.2s ease, border-color 0.2s ease;
 }
-[data-mode='code'] .lv-drop {
-  flex: none;
-  min-height: 9rem;
-}
 .lv-drop[data-dragging] {
   border: 1.5px solid var(--accent);
   background: color-mix(in srgb, var(--accent) 16%, var(--well));
@@ -1029,20 +984,6 @@ p.lv-notice {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.85rem;
-}
-.lv-disk {
-  display: inline-block;
-  width: 1.3rem;
-  margin-right: 0.35rem;
-  vertical-align: -0.3rem;
-  color: var(--accent);
-}
-.lv-disk-name {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: var(--accent);
 }
 .lv-notes {
   width: 100%;

@@ -1,5 +1,5 @@
 /*
- * Original GDG SCOE characters, drawn for this site in a bold comic style (thick black
+ * Original GDGoC SCOE characters, drawn for this site in a bold comic style (thick black
  * outlines, flat Google colours, indigo shading). Small looping motions are CSS (see
  * characters in mi.css); big entrances are scroll-driven with GSAP in MiHome.
  */
@@ -9,7 +9,7 @@ const S = { stroke: '#000', strokeWidth: 7, strokeLinejoin: 'round' as const, st
 /** "Byte" — the rocker robot, shredding a red </> guitar. */
 export function RockerBot({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 420 470" className={className} role="img" aria-label="Byte, the GDG SCOE robot, playing a guitar">
+    <svg viewBox="0 0 420 470" className={className} role="img" aria-label="Byte, the GDGoC SCOE robot, playing a guitar">
       {/* legs */}
       <g className="chr-stomp">
         <path d="M150 330 L128 430 L175 430 L188 340 Z" fill="#1d2a7a" {...S} />

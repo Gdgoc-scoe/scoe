@@ -11,7 +11,6 @@ export const PLAYABLE_PHASES: LiveRoundKey[] = [
   'image_creation_1',
   'image_creation_2',
   'murder_mystery',
-  'code_fix',
 ]
 
 export function roundKeyFromPhase(phase: RoomPhase): LiveRoundKey | null {
@@ -46,7 +45,7 @@ export function getMasterclassConfig(state: LiveRoomState): LiveMasterclassConfi
   }
 }
 
-export function myRound(state: LiveRoomState, key: LiveRoundKey): MyRoundStatus | undefined {
+export function myRound(state: LiveRoomState, key: LiveRoundKey | 'quiz'): MyRoundStatus | undefined {
   return state.my_rounds.find((r) => r.round_key === key)
 }
 
@@ -73,7 +72,7 @@ export const PHASE_LABEL: Record<RoomPhase, string> = {
   image_creation_2: 'IMAGE · R2',
   masterclass: 'MASTERCLASS',
   murder_mystery: 'MURDER MYSTERY',
-  code_fix: 'CODE FIX',
+  quiz: 'QUIZ',
   finished: 'GAME OVER',
 }
 
@@ -81,10 +80,9 @@ export const ROUND_BADGE: Record<LiveRoundKey, string> = {
   image_creation_1: 'Image creation, round 1',
   image_creation_2: 'Image creation, round 2',
   murder_mystery: 'Murder mystery',
-  code_fix: 'Code fix',
 }
 
-export type RoomLookKey = 'lobby' | 'image' | 'class' | 'mystery' | 'code' | 'over'
+export type RoomLookKey = 'lobby' | 'image' | 'class' | 'mystery' | 'quiz' | 'over'
 
 /** Each phase is a TV channel with its own look, sound and one-line pitch. */
 export const CHANNELS: Array<{
@@ -99,7 +97,7 @@ export const CHANNELS: Array<{
   { phase: 'image_creation_2', look: 'image', short: 'Image 2', name: 'IMAGE CREATION', line: 'Round 2. Look closer this time' },
   { phase: 'masterclass', look: 'class', short: 'Class', name: 'MASTERCLASS', line: 'Eyes on the host' },
   { phase: 'murder_mystery', look: 'mystery', short: 'Mystery', name: 'MURDER MYSTERY', line: 'Somebody in here did it' },
-  { phase: 'code_fix', look: 'code', short: 'Code', name: 'CODE FIX', line: 'Something in here is broken' },
+  { phase: 'quiz', look: 'quiz', short: 'Quiz', name: 'QUIZ TIME', line: 'Fingers on the buzzers' },
   { phase: 'finished', look: 'over', short: 'End', name: 'GAME OVER', line: 'Final scores are in' },
 ]
 

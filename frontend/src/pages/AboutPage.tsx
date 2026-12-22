@@ -420,7 +420,7 @@ export function AboutPage() {
           </p>
 
           <h2 className="mt-2 text-3xl sm:text-4xl font-black tracking-tight text-ink">
-            Meet the people behind GDGC
+            Meet the people behind GDGoC
           </h2>
 
           <p className="mt-3 text-sm text-ink-2 max-w-xl mx-auto">

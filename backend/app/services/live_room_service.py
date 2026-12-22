@@ -1,4 +1,4 @@
-"""Live Arena room sync — join by code, phase machine, submissions, temporary leaderboard."""
+"""Live Arena room sync — join by code, phase machine, submissions, quiz, scores."""
 
 from __future__ import annotations
 
@@ -8,13 +8,16 @@ import re
 import secrets
 import string
 import zipfile
+from collections.abc import Iterator
 from datetime import timedelta
 from pathlib import Path
+from typing import BinaryIO
 from uuid import UUID
 
 import httpx
 from pydantic import ValidationError
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -22,8 +25,10 @@ from app.core.database import utcnow
 from app.core.errors import AppError, bad_request, conflict, forbidden, not_found
 from app.models.content import SiteSetting
 from app.models.live_room import LiveRoom, LiveRoomMember, LiveRoundSubmission, RoomPhase, RoomSubphase
+from app.models.scoring import PointsEntry
 from app.models.user import User
 from app.schemas.live_room import (
+    QUIZ,
     ROUND_KEYS,
     ArenaTheme,
     JoinIn,
@@ -36,17 +41,20 @@ from app.schemas.live_room import (
     LiveSubmitIn,
     MyRoundStatus,
     PhaseUpdate,
+    QuizAnswerIn,
+    QuizConfig,
     RoomConfig,
     RoundKey,
+    ScoreImportOut,
     ScoreIn,
 )
+from app.services import live_quiz
 
 # phase → round_key for playable challenges
 PHASE_TO_ROUND: dict[RoomPhase, RoundKey] = {
     RoomPhase.image_creation_1: "image_creation_1",
     RoomPhase.image_creation_2: "image_creation_2",
     RoomPhase.murder_mystery: "murder_mystery",
-    RoomPhase.code_fix: "code_fix",
 }
 
 # ZIP folder layout: event / round
@@ -54,7 +62,6 @@ ROUND_ZIP_PATH: dict[str, tuple[str, str]] = {
     "image_creation_1": ("image_creation", "round_01"),
     "image_creation_2": ("image_creation", "round_02"),
     "murder_mystery": ("murder_mystery", "round_01"),
-    "code_fix": ("code_fix", "round_01"),
 }
 
 _LEGACY_ROUND = {
@@ -66,7 +73,6 @@ _DEFAULT_TITLES = {
     "image_creation_1": "Image-Creation-Round-1",
     "image_creation_2": "Image-Creation-Round-2",
     "murder_mystery": "Murder-Mystery",
-    "code_fix": "Code-Fix",
 }
 
 
@@ -109,12 +115,14 @@ def _gen_code(db: Session) -> str:
 
 
 def _public_config(cfg: dict) -> dict:
-    """Strip scoring keywords from participant-facing payload."""
+    """Strip scoring keywords and quiz questions from participant-facing payload."""
     out: dict = {}
     for key, block in cfg.items():
         if isinstance(block, dict):
             cleaned = dict(block)
             cleaned.pop("scoring_keywords", None)
+            if key == QUIZ:
+                cleaned["question_count"] = len(cleaned.pop("questions", []))
             out[key] = cleaned
         else:
             out[key] = block
@@ -125,7 +133,7 @@ def _member_count(db: Session, room_id: int) -> int:
     return int(db.scalar(select(func.count()).select_from(LiveRoomMember).where(LiveRoomMember.room_id == room_id)) or 0)
 
 
-def _my_rounds(db: Session, room_id: int, user_id: UUID) -> list[MyRoundStatus]:
+def _my_rounds(db: Session, room_id: int, user_id: UUID, quiz_score: int | None, quiz_max: int) -> list[MyRoundStatus]:
     rows = db.scalars(
         select(LiveRoundSubmission).where(
             LiveRoundSubmission.room_id == room_id, LiveRoundSubmission.user_id == user_id
@@ -143,7 +151,22 @@ def _my_rounds(db: Session, room_id: int, user_id: UUID) -> list[MyRoundStatus]:
                 max_score=sub.max_score if sub else None,
             )
         )
+    out.append(MyRoundStatus(round_key=QUIZ, submitted=quiz_score is not None, score=quiz_score, max_score=quiz_max))
     return out
+
+
+def _quiz_config(cfg: dict) -> QuizConfig:
+    try:
+        return QuizConfig.model_validate(cfg.get(QUIZ) or {})
+    except ValidationError:
+        return QuizConfig()
+
+
+def _quiz_entries(db: Session, room_id: int, user_id: UUID | None = None) -> dict[UUID, LiveRoundSubmission]:
+    q = select(LiveRoundSubmission).where(LiveRoundSubmission.room_id == room_id, LiveRoundSubmission.round_key == QUIZ)
+    if user_id:
+        q = q.where(LiveRoundSubmission.user_id == user_id)
+    return {s.user_id: s for s in db.scalars(q)}
 
 
 def _my_points(db: Session, room_id: int, user_id: UUID) -> int:
@@ -179,20 +202,26 @@ def save_theme(db: Session, theme: ArenaTheme) -> ArenaTheme:
 
 def to_state(db: Session, room: LiveRoom, user: User | None) -> LiveRoomState:
     cfg = normalize_config(room.config)
+    now = utcnow()
+    quiz = _quiz_config(cfg)
+    entry = _quiz_entries(db, room.id, user.id).get(user.id) if user else None
+    quiz_state = live_quiz.state(room, quiz, live_quiz.read_answers(entry.content) if entry else [], now)
     return LiveRoomState(
         id=room.id,
         code=room.code,
         title=room.title,
         is_open=room.is_open,
         phase=room.phase,
-        subphase=room.subphase,
+        # A finished quiz shows its results by itself.
+        subphase=RoomSubphase.results if quiz_state and quiz_state.stage == "done" else room.subphase,
         phase_started_at=room.phase_started_at,
         phase_deadline_at=room.phase_deadline_at,
-        server_now=utcnow(),
+        server_now=now,
         member_count=_member_count(db, room.id),
         config=_public_config(cfg),
-        my_rounds=_my_rounds(db, room.id, user.id) if user else [],
+        my_rounds=_my_rounds(db, room.id, user.id, entry.score if entry else None, live_quiz.max_score(quiz)) if user else [],
         my_points=_my_points(db, room.id, user.id) if user else 0,
+        quiz=quiz_state,
         theme=get_theme(db),
     )
 
@@ -240,7 +269,11 @@ def update_room(db: Session, room_id: int, data: LiveRoomUpdate) -> LiveRoom:
     if data.is_open is not None:
         room.is_open = data.is_open
     if data.config is not None:
-        room.config = data.config.model_dump(mode="json")
+        new = data.config.model_dump(mode="json")
+        quiz = _quiz_config(normalize_config(room.config))
+        if live_quiz.running(room, quiz, utcnow()) and new[QUIZ] != quiz.model_dump(mode="json"):
+            raise conflict("quiz_running", "The quiz is running. Change its questions after it ends")
+        room.config = new
     db.commit()
     db.refresh(room)
     return room
@@ -262,6 +295,12 @@ def set_phase(db: Session, room_id: int, data: PhaseUpdate) -> LiveRoom:
         block = cfg.get(round_key) or {}
         seconds = int(block.get("view_seconds" if data.subphase == RoomSubphase.reveal else "write_seconds") or 20)
         room.phase_deadline_at = now + timedelta(seconds=seconds)
+    elif data.phase == RoomPhase.quiz and data.subphase == RoomSubphase.writing:
+        # A fresh start: scores from an earlier run of the quiz in this room do not carry over.
+        room.phase_deadline_at = now + timedelta(seconds=live_quiz.LEAD_SECONDS + live_quiz.limit_seconds(_quiz_config(cfg)))
+        for entry in _quiz_entries(db, room.id).values():
+            db.delete(entry)
+            _refresh_points(db, room, _member(db, room.id, entry.user_id))
 
     db.commit()
     db.refresh(room)
@@ -292,11 +331,8 @@ def join_room(db: Session, data: JoinIn, user: User) -> LiveRoom:
 
 def leaderboard(db: Session, code: str, user: User | None) -> list[LeaderboardRow]:
     room = get_by_code(db, code)
-    members = db.scalars(
-        select(LiveRoomMember).where(LiveRoomMember.room_id == room.id).order_by(
-            LiveRoomMember.total_points.desc(), LiveRoomMember.joined_at.asc()
-        )
-    ).all()
+    members = db.scalars(select(LiveRoomMember).where(LiveRoomMember.room_id == room.id)).all()
+    members = sorted(members, key=lambda m: (-m.total_points, m.joined_at))
     users = {
         u.id: u
         for u in db.scalars(select(User).where(User.id.in_([m.user_id for m in members]))).all()
@@ -322,10 +358,48 @@ def leaderboard(db: Session, code: str, user: User | None) -> list[LeaderboardRo
     return rows
 
 
-def _require_member(db: Session, room: LiveRoom, user: User) -> LiveRoomMember:
-    m = db.scalar(
-        select(LiveRoomMember).where(LiveRoomMember.room_id == room.id, LiveRoomMember.user_id == user.id)
+def _member(db: Session, room_id: int, user_id: UUID) -> LiveRoomMember | None:
+    return db.scalar(select(LiveRoomMember).where(LiveRoomMember.room_id == room_id, LiveRoomMember.user_id == user_id))
+
+
+def _points_key(room: LiveRoom, user_id: UUID | str) -> str:
+    return f"live:{room.code}:user:{user_id}"
+
+
+def _refresh_points(db: Session, room: LiveRoom, member: LiveRoomMember | None) -> None:
+    """Add up a player's round scores and mirror the total in the points ledger.
+
+    One ledger entry per player and room, saved together with the score itself, so the site
+    leaderboard can never disagree with the room or count a round twice. The caller commits.
+    """
+    if not member:
+        return
+    db.flush()
+    member.total_points = int(
+        db.scalar(
+            select(func.coalesce(func.sum(LiveRoundSubmission.score), 0)).where(
+                LiveRoundSubmission.room_id == room.id, LiveRoundSubmission.user_id == member.user_id
+            )
+        )
+        or 0
     )
+    key = _points_key(room, member.user_id)
+    entry = db.scalar(select(PointsEntry).where(PointsEntry.source_key == key))
+    if not entry and member.total_points:
+        try:
+            with db.begin_nested():
+                db.add(PointsEntry(user_id=member.user_id, points=member.total_points,
+                                   reason=f"Live Arena: {room.title}"[:200], source_key=key))
+            return
+        except IntegrityError:  # scored twice at the same moment
+            entry = db.scalar(select(PointsEntry).where(PointsEntry.source_key == key))
+    if entry and entry.points != member.total_points:
+        entry.points = member.total_points
+        entry.created_at = utcnow()
+
+
+def _require_member(db: Session, room: LiveRoom, user: User) -> LiveRoomMember:
+    m = _member(db, room.id, user.id)
     if not m:
         raise forbidden("Join the room first")
     return m
@@ -358,8 +432,6 @@ def submit(db: Session, code: str, round_key: RoundKey, data: LiveSubmitIn, user
         raise bad_request("need_image", "Upload your result image for this round")
     if round_key == "murder_mystery" and not notes:
         raise bad_request("need_answer", "Paste your structured answer block")
-    if round_key == "code_fix" and not (data.image_url or notes):
-        raise bad_request("need_code", "Upload your corrected code file (or paste the code)")
 
     existing = db.scalar(
         select(LiveRoundSubmission).where(
@@ -394,8 +466,7 @@ def submit(db: Session, code: str, round_key: RoundKey, data: LiveSubmitIn, user
     )
     db.add(sub)
     if score is not None:
-        member = _require_member(db, room, user)
-        member.total_points = int(member.total_points) + int(score)
+        _refresh_points(db, room, _member(db, room.id, user.id))
     db.commit()
     db.refresh(room)
     return to_state(db, room, user)
@@ -417,26 +488,208 @@ def score_submission(db: Session, room_id: int, data: ScoreIn) -> LiveRoom:
     if data.score > sub.max_score:
         raise bad_request("score_range", f"Score cannot exceed {sub.max_score}")
 
-    member = db.scalar(
-        select(LiveRoomMember).where(LiveRoomMember.room_id == room_id, LiveRoomMember.user_id == data.user_id)
-    )
+    member = _member(db, room_id, data.user_id)
     if not member:
         raise not_found("Member")
 
-    prev = sub.score or 0
-    member.total_points = int(member.total_points) - prev + data.score
     sub.score = data.score
     sub.scored_at = utcnow()
+    _refresh_points(db, room, member)
     db.commit()
     db.refresh(room)
     return room
+
+
+def answer_quiz(db: Session, code: str, data: QuizAnswerIn, user: User) -> LiveRoomState:
+    """The player's next answer. Each one is final, and the last one stops their clock."""
+    now = utcnow()
+    room = get_by_code(db, code)
+    member = _require_member(db, room, user)
+    quiz = _quiz_config(normalize_config(room.config))
+    used = live_quiz.seconds_in(room, now) if live_quiz.running(room, quiz, now) else -1
+    if used < 0:
+        raise bad_request("not_open", "The quiz is not open right now")
+
+    entry = db.scalar(
+        select(LiveRoundSubmission)
+        .where(
+            LiveRoundSubmission.room_id == room.id,
+            LiveRoundSubmission.user_id == user.id,
+            LiveRoundSubmission.round_key == QUIZ,
+        )
+        .with_for_update()
+    )
+    answers = live_quiz.read_answers(entry.content) if entry else []
+    if data.index != len(answers) or data.index >= len(quiz.questions):
+        raise conflict("already_answered", "You already answered this question")
+    answers.append(data.choice)
+    if not entry:
+        entry = LiveRoundSubmission(room_id=room.id, user_id=user.id, round_key=QUIZ)
+        db.add(entry)
+    entry.content = json.dumps({"answers": answers, "seconds": round(used, 1)})
+    entry.score = live_quiz.score(quiz, answers, used)
+    entry.max_score = live_quiz.max_score(quiz)
+    entry.scored_at = utcnow()
+    try:
+        _refresh_points(db, room, member)
+        db.commit()
+    except IntegrityError:  # a double tap on the first question
+        db.rollback()
+        raise conflict("already_answered", "You already answered this question") from None
+    return to_state(db, room, user)
+
+
+# ---- importing graded scores ----
+
+MAX_SCORE_FILES = 5000
+MAX_SCORE_FILE_BYTES = 5 * 1024 * 1024
+
+
+def _score_records(files: list[tuple[str, BinaryIO]]) -> Iterator[dict]:
+    """Every record in the uploaded files: graded ZIPs, meta.json files, a manifest.json, or the image grader's list."""
+
+    def parse(name: str, raw: bytes) -> Iterator[dict]:
+        try:
+            data = json.loads(raw.decode("utf-8-sig"))
+        except ValueError:
+            raise bad_request("bad_json", f"{name} is not valid JSON") from None
+        if isinstance(data, dict) and isinstance(data.get("submissions"), list):
+            data = data["submissions"]
+        for record in data if isinstance(data, list) else [data]:
+            if isinstance(record, dict) and ("user_id" in record or "username" in record):
+                yield record
+
+    def read(name: str, stream) -> bytes:
+        raw = stream.read(MAX_SCORE_FILE_BYTES + 1)
+        if len(raw) > MAX_SCORE_FILE_BYTES:
+            raise bad_request("file_too_large", f"{name} is too large to be a score file")
+        return raw
+
+    for name, stream in files:
+        if not name.lower().endswith(".zip"):
+            yield from parse(name, read(name, stream))
+            continue
+        try:
+            with zipfile.ZipFile(stream) as zf:
+                inside = [i for i in zf.infolist() if i.filename.lower().endswith(".json") and "__MACOSX" not in i.filename]
+                if len(inside) > MAX_SCORE_FILES:
+                    raise bad_request("too_many_files", f"{name} has too many files")
+                for info in inside:
+                    with zf.open(info) as f:
+                        yield from parse(info.filename, read(info.filename, f))
+        except (zipfile.BadZipFile, NotImplementedError, RuntimeError):
+            raise bad_request("bad_zip", f"{name} is not a readable ZIP file") from None
+
+
+def _whole_score(value: object) -> int | None:
+    """85, 85.0, 84.6 and "85" are fine; anything else is not a score."""
+    if isinstance(value, bool):
+        return None
+    try:
+        return int(float(value) + 0.5)  # type: ignore[arg-type]
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def reset_scores(db: Session, room_id: int, round_key: str) -> int:
+    """Clear every score for one round, so it can be graded again. Entries stay; totals follow."""
+    room = db.get(LiveRoom, room_id)
+    if not room:
+        raise not_found("Room")
+    keys = [round_key] + [old for old, new in _LEGACY_ROUND.items() if new == round_key]
+    subs = list(db.scalars(select(LiveRoundSubmission).where(
+        LiveRoundSubmission.room_id == room_id, LiveRoundSubmission.round_key.in_(keys), LiveRoundSubmission.score.is_not(None)
+    )))
+    for s in subs:
+        s.score = None
+        s.scored_at = None
+    for uid in {s.user_id for s in subs}:
+        _refresh_points(db, room, _member(db, room_id, uid))
+    db.commit()
+    return len(subs)
+
+
+def import_scores(db: Session, room_id: int, files: list[tuple[str, BinaryIO]], round_key: str | None = None) -> ScoreImportOut:
+    """Bring graded scores back in. Good records are saved even when others have problems."""
+    room = db.get(LiveRoom, room_id)
+    if not room:
+        raise not_found("Room")
+    out = ScoreImportOut()
+    subs: dict[tuple[str, str], LiveRoundSubmission] = {
+        (str(s.user_id), _LEGACY_ROUND.get(s.round_key, s.round_key)): s
+        for s in db.scalars(select(LiveRoundSubmission).where(LiveRoundSubmission.room_id == room_id))
+        if s.round_key != QUIZ
+    }
+    # The grader's list names players by username only, and the round comes from the admin page.
+    by_name = {
+        (u.username or "").lower(): str(u.id)
+        for u in db.scalars(select(User).where(User.id.in_({s.user_id for s in subs.values()})))
+    } if subs else {}
+    # The same entry can be in both manifest.json and its own meta.json, with only one of them graded.
+    seen: dict[tuple[str, str], tuple[str, set[int]]] = {}
+    for record in _score_records(files):
+        rnd = str(record.get("round_key") or round_key or "")
+        uid = record.get("user_id") or by_name.get(str(record.get("username") or "").lower(), "@" + str(record.get("username")))
+        key = (str(uid).lower(), _LEGACY_ROUND.get(rnd, rnd))
+        who = f"{record.get('display_name') or record.get('username') or key[0]} ({key[1]})"
+        _, scores = seen.setdefault(key, (who, set()))
+        if record.get("score") is None:
+            continue
+        score = _whole_score(record["score"])
+        sub = subs.get(key)
+        problem = None
+        if not rnd:
+            problem = "has no round. Choose the round before importing"
+        elif record.get("room_code") and str(record["room_code"]).upper() != room.code:
+            problem = f"is from room {record['room_code']}, not {room.code}"
+        elif not sub:
+            problem = "has no entry in this room"
+        elif score is None:
+            problem = f"has a score that is not a number: {record['score']!r}"
+        elif record.get("max_score") not in (None, sub.max_score):
+            problem = f"was graded out of {record['max_score']}, but this round is out of {sub.max_score}"
+        elif not 0 <= score <= sub.max_score:
+            problem = f"has {score}, which is outside 0 to {sub.max_score}"
+        if problem:
+            message = f"{who} {problem}"
+            if message not in out.problems:
+                out.problems.append(message)
+        elif score is not None:
+            scores.add(score)
+
+    if not seen:
+        raise bad_request("no_scores", "No submission records found. Upload the graded ZIP, manifest.json or meta.json files")
+
+    changed: set[str] = set()
+    for key, (who, scores) in seen.items():
+        if not scores:
+            if not any(p.startswith(f"{who} ") for p in out.problems):
+                out.ungraded += 1
+            continue
+        sub = subs[key]
+        new = scores - {sub.score}  # one copy may still hold the score from before
+        if len(new) > 1:
+            out.problems.append(f"{who} has two different scores: {', '.join(map(str, sorted(new)))}")
+        elif new:
+            sub.score = new.pop()
+            sub.scored_at = utcnow()
+            changed.add(key[0])
+            out.updated += 1
+        else:
+            out.unchanged += 1
+    for member in db.scalars(select(LiveRoomMember).where(LiveRoomMember.room_id == room_id)).all():
+        if str(member.user_id) in changed:
+            _refresh_points(db, room, member)
+    db.commit()
+    return out
 
 
 def list_submissions(db: Session, room_id: int, round_key: str | None = None) -> list[LiveSubmissionAdmin]:
     room = db.get(LiveRoom, room_id)
     if not room:
         raise not_found("Room")
-    q = select(LiveRoundSubmission).where(LiveRoundSubmission.room_id == room_id)
+    # The quiz scores itself, so it has nothing to judge.
+    q = select(LiveRoundSubmission).where(LiveRoundSubmission.room_id == room_id, LiveRoundSubmission.round_key != QUIZ)
     if round_key:
         aliases = [round_key]
         for legacy, modern in _LEGACY_ROUND.items():
@@ -477,6 +730,8 @@ def delete_room(db: Session, room_id: int) -> None:
     room = db.get(LiveRoom, room_id)
     if not room:
         raise not_found("Room")
+    keys = [_points_key(room, m.user_id) for m in room.members]
+    db.execute(delete(PointsEntry).where(PointsEntry.source_key.in_(keys)))
     db.delete(room)
     db.commit()
 

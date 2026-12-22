@@ -27,7 +27,8 @@ from app.schemas.cleanup import DeleteImpact, Deleted
 from app.schemas.event import EventAdmin, EventIn, ImageIn, Registrant
 from app.schemas.leaderboard import ProfileStats
 from app.schemas.live_room import (
-    ArenaTheme, LiveRoomAdmin, LiveRoomCreate, LiveRoomUpdate, LiveSubmissionAdmin, PhaseUpdate, ScoreIn,
+    ArenaTheme, LiveRoomAdmin, LiveRoomCreate, LiveRoomUpdate, LiveSubmissionAdmin, PhaseUpdate, ScoreImportOut,
+    ScoreIn,
 )
 from app.schemas.user import AdminUserRow, RoleUpdate
 from app.services import (
@@ -403,6 +404,26 @@ def live_submissions_zip(
         media_type="application/zip",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@router.post("/live/rooms/{room_id}/scores/import", response_model=ScoreImportOut)
+def import_live_scores(
+    room_id: int,
+    files: list[UploadFile],
+    db: DB,
+    _: Organizer,
+    round_key: Annotated[str | None, Query(max_length=40)] = None,
+) -> ScoreImportOut:
+    """Graded ZIP, manifest.json, meta.json or image-grader files back in. Images inside a ZIP are ignored."""
+    return live_room_service.import_scores(db, room_id, [(f.filename or "file", f.file) for f in files], round_key)
+
+
+@router.post("/live/rooms/{room_id}/scores/reset", response_model=Message)
+def reset_live_scores(
+    room_id: int, db: DB, _: Organizer, round_key: Annotated[str, Query(max_length=40)]
+) -> Message:
+    n = live_room_service.reset_scores(db, room_id, round_key)
+    return Message(message=f"Cleared {n} score{'' if n == 1 else 's'}")
 
 
 @router.delete("/live/rooms/{room_id}", response_model=Message)
