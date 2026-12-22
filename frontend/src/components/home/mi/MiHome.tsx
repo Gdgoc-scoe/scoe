@@ -14,6 +14,8 @@ import { GdgLogo } from '../../icons/BrandIcons'
 import { PLATFORM_STYLE, SocialIcon } from '../../icons/SocialIcon'
 import { PixelSprite } from '../../rewards/PixelSprite'
 import { cn } from '../../../lib/cn'
+import { HeroCampus } from './HeroCampus'
+import { FitImage } from '../../events/FitImage'
 import './mi.css'
 
 /*
@@ -122,22 +124,10 @@ function Spark({ color, className, style }: { color: string; className?: string;
 /* ── 1. Hero ─────────────────────────────────────────────────────────────────── */
 
 function Hero({ announcement, signedIn }: { announcement?: Announcement | null; signedIn: boolean }) {
-  const [i, setI] = useState(0)
-  useEffect(() => {
-    if (reduced()) return
-    const t = setInterval(() => setI((n) => (n + 1) % HIGHLIGHTS.length), 6000)
-    return () => clearInterval(t)
-  }, [])
   const [y1, y2] = chapter.batch.replace(/20(\d\d)\D+(\d\d)$/, '$1 $2').split(' ')
   return (
     <section className="mi-hero" aria-labelledby="mi-hero-title">
-      {HIGHLIGHTS.map((h, k) => (
-        <div key={h.src} className={cn('mi-hero-slide', k === i && 'on')} style={{ backgroundImage: `url(${h.src})` }} aria-hidden="true" />
-      ))}
-      <div className="mi-hero-duo" aria-hidden="true" />
-      <div className="mi-hero-tint" aria-hidden="true" />
-      <div className="mi-hero-dots" aria-hidden="true" />
-
+      <HeroCampus />
       <div className="relative z-10 w-full max-w-6xl px-5 sm:px-10 py-24 sm:py-28">
         <div className="gs-hero">
           {announcement && (
@@ -149,9 +139,9 @@ function Hero({ announcement, signedIn }: { announcement?: Announcement | null; 
           <p className="mi-kicker mi-pop text-[clamp(1.6rem,4.4vw,3.4rem)]" style={{ ['--d' as string]: '0.1s' }}>
             Learn. Build.<br />Connect. Lead.
           </p>
-          <h1 id="mi-hero-title" className="mi-display mi-pop mt-3 text-[clamp(3rem,11.2vw,10.4rem)]" style={{ ['--d' as string]: '0.25s' }}>
+          <h1 id="mi-hero-title" className="mi-display mi-pop mt-3 text-[clamp(3.6rem,13.5vw,12.5rem)]" style={{ ['--d' as string]: '0.25s' }}>
             <span className="sr-only">GDG On Campus SCOE {chapter.batch}</span>
-            <span aria-hidden="true"><span className="mi-name">GDGoC SCOE</span><span className="mi-year"><span>{y1}</span><span>{y2}</span></span></span>
+            <span aria-hidden="true">GDGOC SCOE<span className="mi-year"><span>{y1}</span><span>{y2}</span></span></span>
           </h1>
           <p className="mi-pop mt-4 max-w-xl text-base sm:text-lg font-google font-semibold text-white/90 [text-shadow:0_2px_0_#000]" style={{ ['--d' as string]: '0.4s' }}>
             Google Developer Groups On Campus · {chapter.college}. {chapter.tagline}
@@ -161,9 +151,6 @@ function Hero({ announcement, signedIn }: { announcement?: Announcement | null; 
             <Link to="/arena" className="mi-btn mi-btn-white mi-btn-sm">Play the Arena</Link>
           </div>
         </div>
-      </div>
-      <div className="absolute bottom-16 left-1/2 -translate-x-1/2 z-10 flex gap-2" aria-hidden="true">
-        {HIGHLIGHTS.map((h, k) => <span key={h.src} className={cn('h-1.5 rounded-full transition-all duration-500', k === i ? 'w-8 bg-white' : 'w-3 bg-white/40')} />)}
       </div>
     </section>
   )
@@ -264,8 +251,8 @@ function NextEvent({ event, loading, joinUrl }: { event: EventCard | null | unde
           <div className="mt-10 h-72 rounded-3xl border-[3px] border-white/20 animate-pulse" />
         ) : event ? (
           <article className="mi-rise mt-10 grid lg:grid-cols-[1.1fr_1fr] rounded-3xl border-[3px] border-black bg-white text-black overflow-hidden shadow-[0_12px_0_#000,0_0_0_3px_#fff]" style={{ ['--d' as string]: '0.15s' }}>
-            <div className="relative min-h-56 bg-[#1d4fd6]">
-              {banner ? <img src={banner} alt="" className="absolute inset-0 w-full h-full object-cover" /> : (
+            <div className="relative min-h-56 aspect-[4/3] lg:aspect-auto bg-[#1d4fd6]">
+              {banner ? <FitImage src={banner} lazy={false} /> : (
                 <div className="absolute inset-0 grid place-items-center"><Dots className="inset-0 !opacity-40 !z-0" /><GdgLogo className="relative w-28 h-28" /></div>
               )}
               <span className="absolute top-4 left-4 mi-condensed bg-[#ea4335] text-white border-[3px] border-black rounded-full px-4 py-1 text-lg shadow-[0_4px_0_#000]">
@@ -337,7 +324,7 @@ function Pillars({ stats }: { stats: Stat[] }) {
       <Dots className="w-[600px] h-[600px] -right-48 -top-20" />
       <Blob className="w-full h-64 left-0 top-0 rotate-180" fill="rgb(234 67 53 / 0.18)" />
       <div className="max-w-6xl mx-auto px-5 sm:px-10">
-        <h2 id="mi-pillars" className="mi-rise text-[clamp(1.8rem,4.5vw,3.2rem)]"><span className="mi-box">Be part of <span className="mi-name">GDGoC SCOE</span>!</span></h2>
+        <h2 id="mi-pillars" className="mi-rise text-[clamp(1.8rem,4.5vw,3.2rem)]"><span className="mi-box">Be part of GDGOC SCOE!</span></h2>
         <p className="mi-rise mt-3 mi-condensed text-xl sm:text-2xl" style={{ ['--d' as string]: '0.1s' }}>Open to every branch, every year.</p>
         <div className="mt-10 grid gap-10 lg:grid-cols-[1.3fr_1fr] items-end">
           <div className="relative">
@@ -435,9 +422,9 @@ function EarnPrizes() {
           <PixelSprite name={f.n} size={f.s} />
         </span>
       ))}
-      <BigCoin className="gs-depth absolute -left-10 top-[18%] w-40 sm:w-56 blur-[6px] opacity-90 z-0" style={{ ['--speed' as string]: '-0.5' }} />
-      <BigCoin className="gs-depth absolute -right-8 top-[48%] w-32 sm:w-44 blur-[3px] rotate-12 z-0" style={{ ['--speed' as string]: '-0.25' }} />
-      <BigCoin className="gs-depth absolute left-[3%] -bottom-24 w-36 sm:w-48 blur-[9px] -rotate-12 z-30" style={{ ['--speed' as string]: '-0.8' }} />
+      <BigCoin className="gs-depth absolute -left-10 top-[18%] w-20 blur-[2px] z-20 sm:w-56 sm:blur-[6px] sm:z-0 opacity-90" style={{ ['--speed' as string]: '-0.5' }} />
+      <BigCoin className="gs-depth absolute -right-10 top-[48%] w-20 blur-[1px] z-20 sm:-right-8 sm:w-44 sm:blur-[3px] sm:z-0 rotate-12" style={{ ['--speed' as string]: '-0.25' }} />
+      <BigCoin className="gs-depth absolute -left-10 -bottom-24 w-20 blur-[3px] sm:left-[3%] sm:w-48 sm:blur-[9px] -rotate-12 z-30" style={{ ['--speed' as string]: '-0.8' }} />
       <div className="relative max-w-5xl mx-auto px-5 sm:px-10 text-center">
         <div className="gs-jet mx-auto w-64 sm:w-80 mb-4 drop-shadow-[0_10px_0_rgba(0,0,0,0.35)]" aria-hidden="true"><img src="/images/characters/artist.webp" alt="" className="mi-idle w-full h-auto" width={782} height={839} loading="lazy" decoding="async" /></div>
         <h2 id="mi-earn" className="mi-rise mi-display text-[clamp(2.8rem,8vw,6.4rem)]">Earn points,<br />win <em className="text-[#fbbc04]">exclusive</em><br />prizes.</h2>
@@ -504,13 +491,16 @@ function Coverflow({ events }: { events: EventCard[] }) {
               <div className="absolute inset-0" style={{ background: s.bg }}>{s.img ? <img src={s.img} alt="" className="w-full h-full object-contain" loading="lazy" /> : <div className="grid place-items-center h-full"><GdgLogo className="w-24 h-24" /></div>}</div>
               <div className="absolute inset-x-0 bottom-0 bg-white border-t-[3px] border-black px-5 py-3 flex items-end justify-between gap-3">
                 <div className="min-w-0"><p className="mi-condensed text-xl sm:text-2xl truncate">{s.title}</p><p className="text-xs sm:text-sm font-google font-bold uppercase tracking-wider text-neutral-500">{s.sub}</p></div>
-                <span className="mi-condensed text-right leading-[0.9] text-lg shrink-0"><span className="mi-name">GDGoC</span><br />SCOE</span>
+                <span className="mi-condensed text-right leading-[0.9] text-lg shrink-0">GDG<br />SCOE</span>
               </div>
             </>
           )
-          const common = { className: 'mi-flow-card', style, 'aria-hidden': abs !== 0 ? true : undefined, tabIndex: abs !== 0 ? -1 : undefined } as const
-          return s.to && abs === 0 ? <Link key={s.key} to={s.to} {...common}>{inner}</Link>
-            : <div key={s.key} {...common} role="group" aria-label={`${k + 1} of ${n}: ${s.title}`} onClick={() => abs !== 0 && setI(k)}>{inner}</div>
+          return (
+            <div key={s.key} className="mi-flow-card" style={style} aria-hidden={abs !== 0 ? true : undefined} role="group" aria-label={`${k + 1} of ${n}: ${s.title}`} onClick={() => abs !== 0 && setI(k)}>
+              {inner}
+              {s.to && abs === 0 && <Link to={s.to} className="absolute inset-0 z-10 rounded-[19px] focus-visible:outline-[3px] focus-visible:outline-white focus-visible:outline-offset-4" aria-label={`Open ${s.title}`} />}
+            </div>
+          )
         })}
       </div>
       <div className="mt-10 flex items-center justify-center gap-4">

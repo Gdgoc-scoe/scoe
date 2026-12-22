@@ -122,7 +122,7 @@ function Settings({ user }: { user: UserMe }) {
             <button type="submit" disabled={changePw.isPending} className="px-5 py-2.5 rounded-full border border-line text-sm font-bold text-ink hover:border-line-strong cursor-pointer">Update password</button>
           </form>
         </section>
-        <button type="button" onClick={() => signOut()} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-line text-sm font-semibold text-[#d93025] hover:border-[#d93025] cursor-pointer">
+        <button type="button" onClick={() => signOut()} className="mi-btn mi-btn-sm self-start">
           <LogOut className="w-4 h-4" /> Sign out
         </button>
       </div>

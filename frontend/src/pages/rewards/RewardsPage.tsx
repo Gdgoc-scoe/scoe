@@ -230,7 +230,7 @@ function Hud({ items, balance, rank, signedIn, goal, ticketCount, popup, sound, 
             </div>
             <div className="min-w-0 flex-1">
               <h1 className="f-pixel text-base sm:text-2xl text-white g-cyan"><span aria-hidden="true">★ REWARDS ★</span><span className="sr-only">Rewards</span></h1>
-              <p className="f-silk text-[11px] t-mag mt-1">GDGoC SCOE PRIZE COUNTER</p>
+              <p className="f-silk text-[11px] t-mag mt-1">GDGOC SCOE PRIZE COUNTER</p>
               {signedIn && goal ? (
                 <div className="mt-3 max-w-md">
                   <div className="flex items-baseline justify-between gap-2">
